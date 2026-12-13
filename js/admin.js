@@ -156,15 +156,26 @@ function importTitle(type, tmdbId) {
 /* ---------- Form ---------- */
 function linkRow(label = "", url = "") {
   const row = el("div", { className: "row" },
-    el("input", { placeholder: "အမည်", value: label }),
-    el("input", { placeholder: "https://...", type: "url", value: url }),
+    el("input", { placeholder: "Server အမည်", value: label }),
+    el("input", { placeholder: "HTTPS URL သို့ iframe HTML code", type: "text", value: url }),
     el("button", { type: "button", className: "ghost", textContent: "✕", onclick: () => row.remove() }));
   return row;
 }
+function normalizeEmbedInput(value) {
+  const raw = (value || "").trim();
+  if (!raw) return "";
+  // HTML iframe code ထဲက src ကိုသာ ယူပြီး သိမ်းမည်
+  const src = raw.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i)?.[1];
+  const url = src || raw;
+  try {
+    const parsed = new URL(url);
+    return ["https:", "http:"].includes(parsed.protocol) ? parsed.href : "";
+  } catch { return ""; }
+}
 const readLinks = (box) => [...box.children].map((row) => {
   const [a, b] = row.querySelectorAll("input");
-  return { label: a.value.trim() || "ကြည့်ရန်", url: b.value.trim() };
-}).filter((l) => /^https?:\/\//i.test(l.url));
+  return { label: a.value.trim() || "ကြည့်ရန်", url: normalizeEmbedInput(b.value) };
+}).filter((l) => l.url);
 $("addLink").onclick = () => $("linkRows").append(linkRow());
 
 function drawEpisodes() {
@@ -226,6 +237,14 @@ const reset = () => { fillForm({}, null); $("query").value = ""; $("results").re
 $("resetBtn").onclick = reset;
 reset();
 
+function keepFastUrl(type, tmdbId, season, episode) {
+  if (!tmdbId) return "";
+  const base = type === "tv"
+    ? (season && episode ? `https://keepfast.st/embed/tv/${tmdbId}/${season}/${episode}` : `https://keepfast.st/embed/tv/${tmdbId}`)
+    : `https://keepfast.st/embed/movie/${tmdbId}`;
+  return base + "?autoplay=0&title=false";
+}
+
 const youtubeId = (v) => v.trim().match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] || (/^[\w-]{1,20}$/.test(v.trim()) ? v.trim() : "");
 
 $("movieForm").onsubmit = (e) => {
@@ -244,8 +263,18 @@ $("movieForm").onsubmit = (e) => {
       overview: $("fOverview").value.trim(), review: $("fReview").value.trim(),
       posterPath: $("fPoster").value.trim(), backdropPath: $("fBackdrop").value.trim(),
       trailerKey: youtubeId(trailer),
-      links: readLinks($("linkRows")),
-      episodes: type === "tv" ? episodes : [],
+      links: (() => {
+        const manual = readLinks($("linkRows"));
+        const automatic = editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
+        return [...automatic, ...manual.filter((l) => l.url !== automatic[0]?.url)];
+      })(),
+      episodes: type === "tv" ? episodes.map((ep) => ({
+        ...ep,
+        links: [
+          ...(editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) }] : []),
+          ...(ep.links || []).filter((l) => l.url !== (editing.tmdbId ? keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) : ""))
+        ]
+      })) : [],
       featured: $("fFeatured").checked,
       notifyPending: published && $("fNotify").checked,
       createdAt: editing.createdAt || serverTimestamp(),

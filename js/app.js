@@ -14,7 +14,24 @@ const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
 const linkList = (links) => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
-  .map((l) => el("a", { href: l.url, textContent: l.label, target: "_blank", rel: "noopener noreferrer" }));
+  .map((l) => el("button", { type: "button", className: "play-source", textContent: `▶ ${l.label}`, onclick: () => playSource(l.url, l.label) }));
+
+function playSource(url, label = "Player") {
+  let safeUrl;
+  try { safeUrl = new URL(url, location.href); } catch { return toast("Video link မမှန်ပါ"); }
+  if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("ဒီ Link ကို ဖွင့်လို့မရပါ");
+  const directVideo = /\.(mp4|webm|ogg)(?:$|[?#])/i.test(safeUrl.href);
+  const frame = directVideo
+    ? el("video", { src: safeUrl.href, controls: true, autoplay: false, playsInline: true, preload: "metadata" })
+    : el("iframe", {
+        src: safeUrl.href, title: label,
+        allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
+        allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin",
+        loading: "lazy"
+      });
+  $("media").replaceChildren(frame);
+  $("detail").scrollTop = 0;
+}
 
 function toast(text) {
   $("toast").textContent = text;
@@ -82,10 +99,14 @@ function open(m) {
   $("dTrailer").hidden = !m.trailerKey;
   $("dReview").textContent = m.review || "";
   $("dReview").hidden = !m.review;
-  $("dLinks").replaceChildren(...linkList(m.links));
-  $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => el("details", {},
-    el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}` }),
-    el("div", { className: "links" }, ...(linkList(ep.links).length ? linkList(ep.links) : [el("p", { className: "muted", textContent: "Link မရှိသေးပါ" })])))));
+  const movieLinks = linkList(m.links);
+  $("dLinks").replaceChildren(...(movieLinks.length ? movieLinks : [el("p", { className: "muted", textContent: "ကြည့်ရန် Server မရှိသေးပါ" })]));
+  $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => {
+    const sources = linkList(ep.links);
+    return el("details", {},
+      el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}` }),
+      el("div", { className: "links" }, ...(sources.length ? sources : [el("p", { className: "muted", textContent: "ဒီ Episode အတွက် Link မရှိသေးပါ" })])));
+  }));
   const similar = movies.filter((x) => x.id !== m.id && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
   $("simHead").hidden = !similar.length;
   $("similar").replaceChildren(...similar.map((x) => card(x, () => open(x))));
