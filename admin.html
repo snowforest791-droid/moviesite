@@ -4,41 +4,113 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Admin - Movie Zone</title>
-<link rel="stylesheet" href="style.css?v=2">
+<title>Control Panel</title>
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<header class="top"><div class="wrap top-row"><a class="brand" href="./"><i>▶</i><b>Admin<small>MOVIE ZONE</small></b></a><a href="./">Website ကြည့်ရန်</a></div></header>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./"><i>▶</i><b>Control Panel<small>ADMIN</small></b></a>
+    <a href="./">Website ကြည့်ရန်</a>
+    <button id="logoutBtn" class="ghost" hidden>ထွက်မည်</button>
+  </div>
+  <nav class="wrap tabs" id="tabs" hidden>
+    <button data-tab="overview" class="active">📊 Overview</button>
+    <button data-tab="editor">➕ ထည့်/ပြင်</button>
+    <button data-tab="library">🗂 စာရင်း</button>
+    <button data-tab="announce">📢 ကြေညာ/ကြော်ငြာ</button>
+    <button data-tab="inbox">✉️ Inbox</button>
+    <button data-tab="settings">⚙️ Settings</button>
+  </nav>
+</header>
 <main class="wrap narrow">
   <form id="loginForm">
     <input id="email" type="email" placeholder="Email" required>
     <input id="password" type="password" placeholder="Password" required>
-    <button>ဝင်မည်</button>
+    <button class="primary">ဝင်မည်</button>
   </form>
-  <div id="panel" hidden>
-    <button id="logoutBtn" class="ghost">ထွက်မည်</button>
-    <h2>1. TMDB မှ ရှာရန်</h2>
-    <input id="tmdbKey" type="password" placeholder="TMDB API Key (v3) - ဒီ browser ထဲမှာပဲ သိမ်းပါတယ်">
-    <form id="searchForm">
-      <input id="query" placeholder="Movie / Series အမည်" required>
-      <button>ရှာမည်</button>
-    </form>
-    <div id="results" class="grid"></div>
-    <h2>2. Link ထည့်ရန်</h2>
-    <form id="movieForm">
-      <p id="picked" class="muted">ရုပ်ရှင် မရွေးရသေးပါ</p>
-      <div id="linkRows"></div>
-      <button type="button" id="addLink" class="ghost">+ Link ထပ်ထည့်ရန်</button>
-      <label><input type="checkbox" id="featured"> အပေါ်ဆုံး slide မှာ ပြမည်</label>
-      <label><input type="checkbox" id="notify" checked> အသုံးပြုသူများကို notify ပို့မည်</label>
-      <button>သိမ်းမည်</button>
-    </form>
-    <h2>3. တင်ထားသော ရုပ်ရှင်များ</h2>
-    <ul id="list"></ul>
-  </div>
   <p id="status"></p>
+
+  <div id="panel" hidden>
+    <section data-panel="overview">
+      <div id="stats" class="stats"></div>
+    </section>
+
+    <section data-panel="editor" hidden>
+      <h2>TMDB မှ ရှာရန်</h2>
+      <input id="query" type="search" placeholder="Movie / Series အမည် ရိုက်ပါ..." autocomplete="off">
+      <div id="results" class="grid small"></div>
+      <form id="movieForm">
+        <h2 id="formTitle">အသစ်ထည့်ရန်</h2>
+        <label>အမည်<input id="fTitle" required></label>
+        <div class="two">
+          <label>အမျိုးအစား<select id="fType"><option value="movie">Movie</option><option value="tv">Series</option></select></label>
+          <label>ခုနှစ်<input id="fYear"></label>
+          <label>Rating<input id="fRating" type="number" step="0.1" min="0" max="10"></label>
+          <label>Status<select id="fRelease"><option value="">-</option><option>Ongoing</option><option>Completed</option><option>Coming Soon</option></select></label>
+        </div>
+        <label>Genre (comma ခြားပါ)<input id="fGenres"></label>
+        <label>ဇာတ်လမ်းအကျဉ်း<textarea id="fOverview" rows="4"></textarea></label>
+        <label>ကိုယ်ပိုင်အညွှန်း / Review<textarea id="fReview" rows="3"></textarea></label>
+        <label>Poster (TMDB path သို့ URL)<input id="fPoster"></label>
+        <label>Backdrop<input id="fBackdrop"></label>
+        <label>Trailer (YouTube link သို့ ID - အလိုလိုဝင်ပါသည်)<input id="fTrailer"></label>
+        <h3>Link များ</h3>
+        <div id="linkRows"></div>
+        <button type="button" id="addLink" class="ghost">+ Link</button>
+        <div id="episodeBox" hidden>
+          <h3>Episode များ</h3>
+          <div class="two">
+            <input id="season" type="number" min="1" value="1" placeholder="Season">
+            <button type="button" id="loadSeason" class="ghost">TMDB မှ Season ယူမည်</button>
+          </div>
+          <div id="episodes"></div>
+          <button type="button" id="addEpisode" class="ghost">+ Episode ကိုယ်တိုင်ထည့်</button>
+        </div>
+        <label><input type="checkbox" id="fPublished" checked> Website မှာ ပြမည် (ဖြုတ်ထားရင် Draft)</label>
+        <label><input type="checkbox" id="fFeatured"> အပေါ်ဆုံး slide မှာ ပြမည်</label>
+        <label><input type="checkbox" id="fNotify" checked> Notification ပို့မည်</label>
+        <button class="primary">သိမ်းမည်</button>
+        <button type="button" id="resetBtn" class="ghost">ရှင်းမည်</button>
+      </form>
+    </section>
+
+    <section data-panel="library" hidden>
+      <input id="libSearch" type="search" placeholder="စာရင်းထဲ ရှာရန်...">
+      <ul id="list"></ul>
+    </section>
+
+    <section data-panel="announce" hidden>
+      <form id="siteForm">
+        <h2>ကြေညာချက်နဲ့ ကြော်ငြာ</h2>
+        <label>Website အမည်<input id="sName"></label>
+        <label>ကြေညာချက် (အလွတ်ထားရင် မပြ)<textarea id="sAnnounce" rows="2"></textarea></label>
+        <label>ကြော်ငြာစာ<input id="sAdText"></label>
+        <label>ကြော်ငြာ link<input id="sAdLink" type="url" placeholder="https://..."></label>
+        <button class="primary">သိမ်းမည်</button>
+      </form>
+      <form id="pushForm">
+        <h2>Notification စာ ပို့ရန်</h2>
+        <input id="pTitle" placeholder="ခေါင်းစဉ်" required maxlength="80">
+        <input id="pBody" placeholder="အကြောင်းအရာ" required maxlength="200">
+        <button class="primary">ပို့ရန် တန်းစီမည်</button>
+        <p class="muted">GitHub Actions က ၁၅ မိနစ်ခန့်အတွင်း ပို့ပါမည်။</p>
+      </form>
+    </section>
+
+    <section data-panel="inbox" hidden><ul id="inbox"></ul></section>
+
+    <section data-panel="settings" hidden>
+      <form id="keyForm">
+        <h2>TMDB</h2>
+        <input id="tmdbKey" type="password" placeholder="API Key သို့ Read Access Token" autocomplete="off">
+        <button class="primary">သိမ်းမည်</button>
+        <p class="muted">Admin ပဲ ဖတ်လို့ရတဲ့နေရာမှာ သိမ်းပါတယ်။ တစ်ခါထည့်ရင် စက်တိုင်းမှာ သုံးနိုင်ပါတယ်။</p>
+      </form>
+    </section>
+  </div>
 </main>
 <script src="config.js"></script>
-<script type="module" src="js/admin.js?v=2"></script>
+<script type="module" src="js/admin.js?v=3"></script>
 </body>
 </html>

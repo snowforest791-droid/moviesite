@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0a14">
 <title>Movie Zone</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -26,6 +26,8 @@
   </nav>
 </header>
 <main class="wrap">
+  <p id="announce" class="notice" hidden></p>
+  <a id="ad" class="notice ad" target="_blank" rel="noopener noreferrer sponsored" hidden></a>
   <section id="hero" class="hero" hidden>
     <img id="heroImg" alt="">
     <div class="hero-content">
@@ -68,17 +70,27 @@
       <button id="dShare" class="ghost">↗ မျှဝေ</button>
     </div>
     <p id="dOverview"></p>
+    <p id="dReview" class="notice" hidden></p>
     <div id="dLinks" class="links"></div>
+    <div id="dEpisodes"></div>
     <h3 id="simHead">ဆင်တူ ဇာတ်ကားများ</h3>
     <div id="similar" class="grid small"></div>
   </div>
 </dialog>
 <div id="toast" hidden></div>
 <footer>
-  <b>Movie Zone</b><br>
+  <details class="contact">
+    <summary>✉️ ဆက်သွယ်ရန် / ဇာတ်ကားတောင်းဆိုရန်</summary>
+    <form id="contactForm">
+      <input id="cName" placeholder="အမည်" required maxlength="60">
+      <textarea id="cText" placeholder="ပြောချင်တာ ရေးပါ" required maxlength="1000" rows="3"></textarea>
+      <button class="primary">ပို့မည်</button>
+    </form>
+  </details>
+  <b id="footName">Movie Zone</b><br>
   This product uses the TMDB API but is not endorsed or certified by TMDB.
 </footer>
 <script src="config.js"></script>
-<script type="module" src="js/app.js?v=2"></script>
+<script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>

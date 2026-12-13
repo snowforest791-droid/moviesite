@@ -4,7 +4,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Sans Myanmar",sans-serif;line-height:1.75}
 a{color:var(--accent);text-decoration:none}
-input,select,button{font:inherit;color:var(--text);border-radius:10px;border:1px solid var(--line);background:var(--field);padding:9px 13px}
+textarea,input,select,button{font:inherit;color:var(--text);border-radius:10px;border:1px solid var(--line);background:var(--field);padding:9px 13px}
 button{cursor:pointer}
 .primary,form button:not(.ghost){background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .ghost{background:transparent}
@@ -60,3 +60,16 @@ footer{text-align:center;padding:30px 16px;border-top:1px solid var(--line)}
 .narrow label{display:block;margin:8px 0}
 .row{display:grid;grid-template-columns:1fr 2fr auto;gap:6px}.row button{margin-bottom:8px}
 ul{padding:0}li{display:flex;gap:8px;align-items:center;margin-bottom:8px}li span{margin-right:auto}
+textarea{width:100%}
+.narrow input:not([type=checkbox]),.narrow select,.narrow textarea{width:100%;margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+.stats b{display:block;font-size:2rem;color:var(--accent)}
+.thumb{width:40px;height:60px;object-fit:cover;border-radius:6px;background:var(--panel)}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}
+summary{cursor:pointer}
+.notice{display:block;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 14px;color:var(--text);margin:0 0 12px;white-space:pre-line}
+.ad{border-left-color:#f5b942}
+.contact{max-width:460px;margin:0 auto 18px;text-align:left}
+.contact input,.contact textarea{width:100%;margin-bottom:8px}

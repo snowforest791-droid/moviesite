@@ -3,7 +3,8 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase
 
 export const app = initializeApp(self.FIREBASE_CONFIG);
 export const db = getFirestore(app);
-export const image = (path, size = "w500") => path ? `https://image.tmdb.org/t/p/${size}${path}` : "";
+export const image = (path, size = "w500") =>
+  !path ? "" : path.startsWith("/") ? `https://image.tmdb.org/t/p/${size}${path}` : /^https:\/\//i.test(path) ? path : "";
 export const typeName = (m) => (m.type === "tv" ? "Series" : "Movie");
 
 export function el(tag, props = {}, ...children) {

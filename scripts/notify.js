@@ -6,30 +6,39 @@ initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT
 const db = getFirestore();
 const site = process.env.SITE_URL.replace(/\/?$/, "/");
 
+async function send(tokens, data) {
+  for (let i = 0; i < tokens.length; i += 500) {
+    const batch = tokens.slice(i, i + 500);
+    const res = await getMessaging().sendEachForMulticast({ tokens: batch, data });
+    // မသုံးတော့တဲ့ token တွေ ဖျက်
+    await Promise.all(res.responses.map((r, j) =>
+      r.error?.code === "messaging/registration-token-not-registered"
+        ? db.collection("tokens").doc(batch[j]).delete() : null));
+    console.log(`${data.body}: ${res.successCount} sent, ${res.failureCount} failed`);
+  }
+}
+
 (async () => {
-  const pending = await db.collection("movies").where("notifyPending", "==", true).get();
-  if (pending.empty) return console.log("No new movies");
+  const movies = await db.collection("movies").where("notifyPending", "==", true).get();
+  const custom = await db.collection("notifications").where("pending", "==", true).get();
+  if (movies.empty && custom.empty) return console.log("Nothing to send");
   const tokens = (await db.collection("tokens").get()).docs.map((d) => d.id);
 
-  for (const movie of pending.docs) {
+  for (const movie of movies.docs) {
     const m = movie.data();
-    for (let i = 0; i < tokens.length; i += 500) {
-      const batch = tokens.slice(i, i + 500);
-      const res = await getMessaging().sendEachForMulticast({
-        tokens: batch,
-        data: {
-          title: "🎬 ရုပ်ရှင်အသစ်",
-          body: m.title,
-          icon: m.posterPath ? "https://image.tmdb.org/t/p/w185" + m.posterPath : "",
-          url: `${site}?movie=${movie.id}`
-        }
-      });
-      // မသုံးတော့တဲ့ token တွေ ဖျက်
-      await Promise.all(res.responses.map((r, j) =>
-        r.error?.code === "messaging/registration-token-not-registered"
-          ? db.collection("tokens").doc(batch[j]).delete() : null));
-      console.log(`${m.title}: ${res.successCount} sent, ${res.failureCount} failed`);
-    }
+    if (m.published === false) continue;
+    const poster = m.posterPath || "";
+    await send(tokens, {
+      title: "🎬 အသစ်တင်ထားပါသည်",
+      body: m.title,
+      icon: poster.startsWith("/") ? "https://image.tmdb.org/t/p/w185" + poster : poster,
+      url: `${site}?movie=${movie.id}`
+    });
     await movie.ref.update({ notifyPending: false });
+  }
+  for (const note of custom.docs) {
+    const n = note.data();
+    await send(tokens, { title: n.title, body: n.body, icon: "", url: site });
+    await note.ref.update({ pending: false });
   }
 })().catch((e) => { console.error(e); process.exit(1); });

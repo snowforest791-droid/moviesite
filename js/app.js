@@ -1,5 +1,5 @@
 import { app, db, image, typeName, el, card } from "./firebase.js";
-import { collection, query, orderBy, onSnapshot, doc, setDoc, serverTimestamp }
+import { collection, query, where, onSnapshot, doc, setDoc, addDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
@@ -12,7 +12,9 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
-const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, ...(m.genres || [])].join(" • ");
+const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
+const linkList = (links) => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
+  .map((l) => el("a", { href: l.url, textContent: l.label, target: "_blank", rel: "noopener noreferrer" }));
 
 function toast(text) {
   $("toast").textContent = text;
@@ -78,9 +80,12 @@ function open(m) {
   $("dMeta").textContent = meta(m);
   $("dOverview").textContent = m.overview || "";
   $("dTrailer").hidden = !m.trailerKey;
-  $("dLinks").replaceChildren(...(m.links || [])
-    .filter((l) => /^https?:\/\//i.test(l.url))
-    .map((l) => el("a", { href: l.url, textContent: l.label, target: "_blank", rel: "noopener noreferrer" })));
+  $("dReview").textContent = m.review || "";
+  $("dReview").hidden = !m.review;
+  $("dLinks").replaceChildren(...linkList(m.links));
+  $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => el("details", {},
+    el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}` }),
+    el("div", { className: "links" }, ...(linkList(ep.links).length ? linkList(ep.links) : [el("p", { className: "muted", textContent: "Link မရှိသေးပါ" })])))));
   const similar = movies.filter((x) => x.id !== m.id && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
   $("simHead").hidden = !similar.length;
   $("similar").replaceChildren(...similar.map((x) => card(x, () => open(x))));
@@ -132,8 +137,9 @@ $("themeBtn").onclick = () => {
   save("mz_theme", theme);
 };
 
-onSnapshot(query(collection(db, "movies"), orderBy("createdAt", "desc")), (snap) => {
-  movies = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (snap) => {
+  movies = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   const starred = movies.filter((m) => m.featured);
   featured = (starred.length ? starred : movies).slice(0, 5);
   fill($("genre"), [...new Set(movies.flatMap((m) => m.genres || []))].sort());
@@ -143,6 +149,29 @@ onSnapshot(query(collection(db, "movies"), orderBy("createdAt", "desc")), (snap)
   if (target && !openedFromUrl) open(target);
   openedFromUrl = true;
 }, () => { $("status").textContent = "Data ဖတ်မရပါ။ config.js နဲ့ Firestore rules ကို စစ်ပါ။"; });
+
+onSnapshot(doc(db, "settings", "site"), (snap) => {
+  const site = snap.data() || {};
+  const name = site.siteName || "Movie Zone";
+  document.title = name;
+  document.querySelector(".brand b").firstChild.textContent = name;
+  $("footName").textContent = name;
+  $("announce").textContent = "📢 " + (site.announcement || "");
+  $("announce").hidden = !site.announcement;
+  const link = /^https?:\/\//i.test(site.adLink || "") ? site.adLink : "";
+  $("ad").textContent = site.adText || "";
+  link ? ($("ad").href = link) : $("ad").removeAttribute("href");
+  $("ad").hidden = !site.adText;
+}, () => {});
+
+$("contactForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await addDoc(collection(db, "messages"), { name: $("cName").value.trim(), text: $("cText").value.trim(), createdAt: serverTimestamp() });
+    $("contactForm").reset();
+    toast("ပို့ပြီးပါပြီ ✅");
+  } catch { toast("ပို့မရပါ"); }
+};
 
 $("notifyBtn").onclick = async () => {
   try {
