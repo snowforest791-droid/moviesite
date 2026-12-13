@@ -47,10 +47,10 @@ main{padding-block:18px}
 dialog{width:min(820px,96vw);max-height:92vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--text)}
 dialog::backdrop{background:#000d}
 .close{position:absolute;right:10px;top:10px;z-index:2}
-.media img,.media iframe{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:0}
+.media img,.media iframe,.media video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:0;background:#000}.media iframe{min-height:220px}
 .body{padding:16px}.body h2{margin:0;line-height:1.5}
 .buttons{display:flex;gap:8px;flex-wrap:wrap}
-.links a{display:block;background:var(--accent);color:#fff;text-align:center;padding:11px;border-radius:10px;margin-top:8px;font-weight:700}
+.links a,.links button{display:block;width:100%;background:var(--accent);color:#fff;text-align:center;padding:11px;border-radius:10px;margin-top:8px;font-weight:700;border:0}.play-source{cursor:pointer}
 .grid.small{grid-template-columns:repeat(3,minmax(0,1fr))}
 footer{text-align:center;padding:30px 16px;border-top:1px solid var(--line)}
 #toast{position:fixed;bottom:16px;left:16px;right:16px;max-width:420px;margin:auto;background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:10px;z-index:10}
