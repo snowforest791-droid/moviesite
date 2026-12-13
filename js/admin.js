@@ -16,7 +16,7 @@ $("tmdbKey").onchange = () => localStorage.setItem("tmdbKey", $("tmdbKey").value
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault();
   try { await signInWithEmailAndPassword(auth, $("email").value, $("password").value); say(""); }
-  catch { say("Email သို့မဟုတ် password မှားနေပါတယ်"); }
+  catch (err) { say("ဝင်မရပါ: " + err.code); }
 };
 $("logoutBtn").onclick = () => signOut(auth);
 
