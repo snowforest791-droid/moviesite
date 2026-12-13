@@ -1,21 +1,8 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+self.FIREBASE_CONFIG = {
   apiKey: "AIzaSyD6fcM7GzWnBH0_JzIoULyJ1_ltvcLRVg4",
   authDomain: "moviesite-31660.firebaseapp.com",
   projectId: "moviesite-31660",
-  storageBucket: "moviesite-31660.firebasestorage.app",
   messagingSenderId: "11066590714",
-  appId: "1:11066590714:web:2ef6cd4f277ff969e05043",
-  measurementId: "G-KFR9C90T5L"	
+  appId: "1:11066590714:web:2ef6cd4f277ff969e05043"
 };
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+self.VAPID_KEY = "BOozqaAsYy39sO7Qyqnorj8G74rz2R0AH2gwYH_GBonkJ-gR4fPjmkZW7H3broAQhhWU0wJ0BTCD_8heAajD-1s";
