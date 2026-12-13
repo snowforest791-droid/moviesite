@@ -1,4 +1,4 @@
-import { app, db, poster, card } from "./firebase.js";
+import { app, db, card } from "./firebase.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { collection, query, orderBy, onSnapshot, doc, getDoc, setDoc, deleteDoc, serverTimestamp }
@@ -31,7 +31,7 @@ onAuthStateChanged(auth, (user) => {
       const name = Object.assign(document.createElement("span"), { textContent: d.data().title });
       const edit = Object.assign(document.createElement("button"), { textContent: "ပြင်", className: "ghost" });
       const del = Object.assign(document.createElement("button"), { textContent: "ဖျက်" });
-      edit.onclick = () => pick(d.data());
+      edit.onclick = () => pick({ ...d.data(), id: d.id });
       del.onclick = async () => {
         if (confirm("ဖျက်မှာ သေချာပါသလား?")) await deleteDoc(d.ref);
       };
@@ -54,32 +54,52 @@ function addRow(label = "", url = "") {
 $("addLink").onclick = () => addRow();
 addRow();
 
+// Series နဲ့ Movie TMDB ID တူနိုင်လို့ series ကို tv- ခံထားပါတယ်
+const docId = (m) => (m.type === "tv" ? "tv-" : "") + m.tmdbId;
+const tmdb = (path, params = "") =>
+  fetch(`https://api.themoviedb.org/3/${path}?api_key=${encodeURIComponent($("tmdbKey").value.trim())}${params}`)
+    .then((r) => { if (!r.ok) throw new Error("TMDB error: " + r.status); return r.json(); });
+
 async function pick(m) {
-  picked = m;
-  const old = await getDoc(doc(db, "movies", String(m.tmdbId)));
+  picked = null;
+  say("");
+  const old = await getDoc(doc(db, "movies", docId(m)));
+  let extra = {};
+  try {
+    const full = await tmdb(`${m.type === "tv" ? "tv" : "movie"}/${m.tmdbId}`, "&append_to_response=videos");
+    const videos = (full.videos?.results || []).filter((v) => v.site === "YouTube");
+    extra = {
+      genres: (full.genres || []).map((g) => g.name),
+      backdropPath: full.backdrop_path || "",
+      trailerKey: (videos.find((v) => v.type === "Trailer") || videos[0])?.key || ""
+    };
+  } catch (err) { say("Trailer/genre မရပါ (" + err.message + ")"); }
+  picked = { ...old.data(), ...m, ...extra };
   $("linkRows").replaceChildren();
   (old.data()?.links || []).forEach((l) => addRow(l.label, l.url));
   if (!$("linkRows").children.length) addRow();
   $("notify").checked = !old.exists();
+  $("featured").checked = !!old.data()?.featured;
   $("picked").textContent = "ရွေးထားသည်: " + m.title;
   $("movieForm").scrollIntoView({ behavior: "smooth" });
 }
 
 $("searchForm").onsubmit = async (e) => {
   e.preventDefault();
-  const key = $("tmdbKey").value.trim();
-  if (!key) return say("TMDB API Key ထည့်ပါ");
-  const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent($("query").value)}`);
-  if (!res.ok) return say("TMDB error: " + res.status);
-  const { results } = await res.json();
-  say(results.length ? "" : "ရှာမတွေ့ပါ");
-  $("results").replaceChildren(...results.slice(0, 8).map((r) => {
-    const m = {
-      tmdbId: r.id, title: r.title, year: (r.release_date || "").slice(0, 4),
-      overview: r.overview, rating: r.vote_average, posterPath: r.poster_path || ""
-    };
-    return card(m, () => pick(m));
-  }));
+  if (!$("tmdbKey").value.trim()) return say("TMDB API Key ထည့်ပါ");
+  try {
+    const { results } = await tmdb("search/multi", "&query=" + encodeURIComponent($("query").value));
+    const found = results.filter((r) => r.media_type === "movie" || r.media_type === "tv").slice(0, 8);
+    say(found.length ? "" : "ရှာမတွေ့ပါ");
+    $("results").replaceChildren(...found.map((r) => {
+      const m = {
+        tmdbId: r.id, type: r.media_type, title: r.title || r.name,
+        year: (r.release_date || r.first_air_date || "").slice(0, 4),
+        overview: r.overview || "", rating: r.vote_average || 0, posterPath: r.poster_path || ""
+      };
+      return card(m, () => pick(m));
+    }));
+  } catch (err) { say(err.message); }
 };
 
 $("movieForm").onsubmit = async (e) => {
@@ -89,12 +109,13 @@ $("movieForm").onsubmit = async (e) => {
     const [a, b] = row.querySelectorAll("input");
     return { label: a.value.trim() || "ကြည့်ရန်", url: b.value.trim() };
   }).filter((l) => /^https?:\/\//i.test(l.url));
-  const ref = doc(db, "movies", String(picked.tmdbId));
+  const ref = doc(db, "movies", docId(picked));
   try {
     const old = await getDoc(ref);
-    const { tmdbId, title, year, overview, rating, posterPath } = picked;
+    const { tmdbId, title, year, overview, rating, posterPath, type = "movie", genres = [], backdropPath = "", trailerKey = "" } = picked;
     await setDoc(ref, {
-      tmdbId, title, year, overview, rating, posterPath, links,
+      tmdbId, title, year, overview, rating, posterPath, links, type, genres, backdropPath, trailerKey,
+      featured: $("featured").checked,
       createdAt: old.data()?.createdAt || serverTimestamp(),
       notifyPending: $("notify").checked
     });

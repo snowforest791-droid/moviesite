@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Admin - Movie Zone</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<header><h1>⚙️ Admin</h1><a href="./">Website ကြည့်ရန်</a></header>
-<main class="narrow">
+<header class="top"><div class="wrap top-row"><a class="brand" href="./"><i>▶</i><b>Admin<small>MOVIE ZONE</small></b></a><a href="./">Website ကြည့်ရန်</a></div></header>
+<main class="wrap narrow">
   <form id="loginForm">
     <input id="email" type="email" placeholder="Email" required>
     <input id="password" type="password" placeholder="Password" required>
@@ -20,7 +20,7 @@
     <h2>1. TMDB မှ ရှာရန်</h2>
     <input id="tmdbKey" type="password" placeholder="TMDB API Key (v3) - ဒီ browser ထဲမှာပဲ သိမ်းပါတယ်">
     <form id="searchForm">
-      <input id="query" placeholder="ရုပ်ရှင်အမည်" required>
+      <input id="query" placeholder="Movie / Series အမည်" required>
       <button>ရှာမည်</button>
     </form>
     <div id="results" class="grid"></div>
@@ -29,6 +29,7 @@
       <p id="picked" class="muted">ရုပ်ရှင် မရွေးရသေးပါ</p>
       <div id="linkRows"></div>
       <button type="button" id="addLink" class="ghost">+ Link ထပ်ထည့်ရန်</button>
+      <label><input type="checkbox" id="featured"> အပေါ်ဆုံး slide မှာ ပြမည်</label>
       <label><input type="checkbox" id="notify" checked> အသုံးပြုသူများကို notify ပို့မည်</label>
       <button>သိမ်းမည်</button>
     </form>
@@ -38,6 +39,6 @@
   <p id="status"></p>
 </main>
 <script src="config.js"></script>
-<script type="module" src="js/admin.js"></script>
+<script type="module" src="js/admin.js?v=2"></script>
 </body>
 </html>

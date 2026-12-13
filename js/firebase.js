@@ -3,19 +3,19 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase
 
 export const app = initializeApp(self.FIREBASE_CONFIG);
 export const db = getFirestore(app);
-export const poster = (path) => path ? "https://image.tmdb.org/t/p/w500" + path : "";
+export const image = (path, size = "w500") => path ? `https://image.tmdb.org/t/p/${size}${path}` : "";
+export const typeName = (m) => (m.type === "tv" ? "Series" : "Movie");
 
-export function card(movie, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "card";
-  const img = document.createElement("img");
-  img.src = poster(movie.posterPath);
-  img.alt = movie.title;
-  img.loading = "lazy";
-  const s = document.createElement("span");
-  s.textContent = `${movie.title} (${movie.year || "-"})`;
-  b.append(img, s);
-  b.onclick = onClick;
-  return b;
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+export function card(m, onClick) {
+  return el("button", { type: "button", className: "card", onclick: onClick },
+    el("img", { src: image(m.posterPath), alt: m.title, loading: "lazy" }),
+    el("span", { className: "badge", textContent: typeName(m) }),
+    el("strong", { textContent: m.title }),
+    el("small", { textContent: `${m.year || "-"} • ⭐ ${Number(m.rating || 0).toFixed(1)}` }));
 }
