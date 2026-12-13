@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Movie Zone</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🎬 Movie Zone</h1>
+  <button id="notifyBtn">🔔 အသိပေးချက် ဖွင့်ရန်</button>
+</header>
+<main>
+  <input id="search" type="search" placeholder="ရုပ်ရှင်အမည် ရှာပါ...">
+  <p id="status">ခဏစောင့်ပါ...</p>
+  <section id="grid" class="grid"></section>
+</main>
+<dialog id="detail">
+  <button class="close" id="closeBtn">✕</button>
+  <img id="dPoster" alt="">
+  <h2 id="dTitle"></h2>
+  <p id="dMeta" class="muted"></p>
+  <p id="dOverview"></p>
+  <div id="dLinks" class="links"></div>
+</dialog>
+<div id="toast" hidden></div>
+<footer>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+<script src="config.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

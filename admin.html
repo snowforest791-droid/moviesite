@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin - Movie Zone</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>⚙️ Admin</h1><a href="./">Website ကြည့်ရန်</a></header>
+<main class="narrow">
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="Email" required>
+    <input id="password" type="password" placeholder="Password" required>
+    <button>ဝင်မည်</button>
+  </form>
+  <div id="panel" hidden>
+    <button id="logoutBtn" class="ghost">ထွက်မည်</button>
+    <h2>1. TMDB မှ ရှာရန်</h2>
+    <input id="tmdbKey" type="password" placeholder="TMDB API Key (v3) - ဒီ browser ထဲမှာပဲ သိမ်းပါတယ်">
+    <form id="searchForm">
+      <input id="query" placeholder="ရုပ်ရှင်အမည်" required>
+      <button>ရှာမည်</button>
+    </form>
+    <div id="results" class="grid"></div>
+    <h2>2. Link ထည့်ရန်</h2>
+    <form id="movieForm">
+      <p id="picked" class="muted">ရုပ်ရှင် မရွေးရသေးပါ</p>
+      <div id="linkRows"></div>
+      <button type="button" id="addLink" class="ghost">+ Link ထပ်ထည့်ရန်</button>
+      <label><input type="checkbox" id="notify" checked> အသုံးပြုသူများကို notify ပို့မည်</label>
+      <button>သိမ်းမည်</button>
+    </form>
+    <h2>3. တင်ထားသော ရုပ်ရှင်များ</h2>
+    <ul id="list"></ul>
+  </div>
+  <p id="status"></p>
+</main>
+<script src="config.js"></script>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
