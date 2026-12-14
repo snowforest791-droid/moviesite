@@ -59,7 +59,11 @@
         <label>Genre (comma ခြားပါ)<input id="fGenres"></label>
         <label>ဇာတ်လမ်းအကျဉ်း<textarea id="fOverview" rows="4"></textarea></label>
         <label>ကိုယ်ပိုင်အညွှန်း / Review<textarea id="fReview" rows="3"></textarea></label>
-        <label>Poster (TMDB path သို့ URL)<input id="fPoster"></label>
+        <label>Poster (TMDB path သို့ URL)<input id="fPoster" placeholder="TMDB path ဥပမာ /abc123.jpg သို့မဟုတ် image URL"></label>
+        <label>R2 Poster Fallback URL<input id="fPosterFallback" type="url" placeholder="Upload လုပ်ပြီးနောက် အလိုအလျောက်ဖြည့်ပါမည်"></label>
+        <label>R2 သို့ Fallback Poster တင်ရန်<input id="fPosterFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+        <button type="button" id="uploadPosterBtn" class="ghost">☁️ Upload Poster to R2</button>
+        <p id="r2UploadStatus" class="muted" aria-live="polite">R2 upload Worker ကို configure လုပ်ပြီးမှ အသုံးပြုနိုင်ပါမည်။</p>
         <label>Backdrop<input id="fBackdrop"></label>
         <label>Trailer (YouTube link သို့ ID - အလိုလိုဝင်ပါသည်)<input id="fTrailer"></label>
         <label>OpenSubtitles English URL (အလိုအလျောက်ဖြည့်ပေးမည်)<input id="fSubtitleUrl" type="url" placeholder="OpenSubtitles ရှာဖွေရန် URL"></label>
@@ -151,7 +155,7 @@
     </section>
   </div>
 </main>
-<script src="config.js"></script>
-<script type="module" src="js/admin.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script type="module" src="js/admin.js?v=7"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { app, db, image, el, card } from "./firebase.js";
+import { app, db, imageNode, el, card } from "./firebase.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { collection, query, orderBy, onSnapshot, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp }
@@ -107,7 +107,7 @@ function drawList() {
   $("libraryCount").textContent = `${found.length} / ${items.length} titles`;
   $("list").replaceChildren(...found.map((m) =>
     el("li", {},
-      el("img", { src: image(m.posterPath, "w92"), alt: "", className: "thumb" }),
+      Object.assign(imageNode(m.posterPath, "", "w92", m.posterFallbackUrl), { className: "thumb" }),
       el("span", { textContent: `${m.title} (${m.year || "-"})${m.published === false ? " • Draft" : ""}` }),
       el("button", { className: "ghost", textContent: "ပြင်", onclick: () => { fillForm(m, m.id); tab("editor"); } }),
       el("button", { textContent: "ဖျက်", onclick: () => {
@@ -256,7 +256,7 @@ function fillForm(m, id) {
   const values = {
     fTitle: m.title, fType: m.type || "movie", fYear: m.year, fRating: m.rating, fRelease: m.releaseStatus,
     fGenres: (m.genres || []).join(", "), fOverview: m.overview, fReview: m.review,
-    fPoster: m.posterPath, fBackdrop: m.backdropPath, fTrailer: m.trailerKey,
+    fPoster: m.posterPath, fPosterFallback: m.posterFallbackUrl, fBackdrop: m.backdropPath, fTrailer: m.trailerKey,
     fSubtitleUrl: m.subtitleUrl || openSubtitlesSearchUrl(m.title, m.year)
   };
   Object.entries(values).forEach(([k, v]) => ($(k).value = v ?? ""));
@@ -266,6 +266,8 @@ function fillForm(m, id) {
   $("linkRows").replaceChildren(...(m.links?.length ? m.links : [{}]).map((l) => linkRow(l.label, l.url)));
   episodes = structuredClone(m.episodes || []);
   drawEpisodes();
+  $("fPosterFile").value = "";
+  $("r2UploadStatus").textContent = "Poster fallback URL ကို လိုအပ်ပါက R2 သို့ အသစ်တင်နိုင်ပါသည်။";
   syncType();
 }
 const reset = () => { fillForm({}, null); $("query").value = ""; $("results").replaceChildren(); };
@@ -286,6 +288,49 @@ function keepFastUrl(type, tmdbId, season, episode) {
 
 const youtubeId = (v) => v.trim().match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] || (/^[\w-]{1,20}$/.test(v.trim()) ? v.trim() : "");
 
+async function uploadPosterFallback() {
+  const file = $("fPosterFile").files?.[0];
+  if (!file) throw new Error("အရင်ဆုံး Poster ပုံဖိုင်ကို ရွေးပါ");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Poster ဖိုင်အရွယ်အစား 10 MB ထက် မကျော်ရပါ");
+  const endpoint = String(self.R2_UPLOAD_ENDPOINT || "").trim().replace(/\/+$/, "");
+  if (!endpoint) throw new Error("config.js ထဲက R2_UPLOAD_ENDPOINT ကို Worker URL နဲ့ ဖြည့်ရန်လိုပါတယ်");
+  if (!auth.currentUser) throw new Error("Admin account နဲ့ ပြန်ဝင်ပါ");
+
+  const token = await auth.currentUser.getIdToken();
+  const body = new FormData();
+  body.set("file", file, file.name);
+  body.set("kind", "poster");
+  const response = await fetch(`${endpoint}/upload`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success || !result.url) {
+    throw new Error(result.error || `R2 upload မအောင်မြင်ပါ (${response.status})`);
+  }
+  $("fPosterFallback").value = result.url;
+  $("fPosterFile").value = "";
+  return result.url;
+}
+
+$("uploadPosterBtn").onclick = async () => {
+  const button = $("uploadPosterBtn");
+  button.disabled = true;
+  $("r2UploadStatus").textContent = "R2 သို့ Poster တင်နေပါသည်...";
+  try {
+    const url = await uploadPosterFallback();
+    $("r2UploadStatus").textContent = "Upload အောင်မြင်ပါပြီ။ URL ကို Fallback field ထဲဖြည့်ပြီးပါပြီ။ Movie ကို Save လုပ်ပါ။";
+    say("R2 Poster upload အောင်မြင်ပါပြီ ✅");
+  } catch (err) {
+    console.error(err);
+    $("r2UploadStatus").textContent = "Upload မအောင်မြင်ပါ: " + err.message;
+    say("R2 upload မအောင်မြင်ပါ: " + err.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
 $("movieForm").onsubmit = (e) => {
   e.preventDefault();
   const trailer = $("fTrailer").value.trim();
@@ -300,7 +345,8 @@ $("movieForm").onsubmit = (e) => {
       releaseStatus: $("fRelease").value,
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
       overview: $("fOverview").value.trim(), review: $("fReview").value.trim(),
-      posterPath: $("fPoster").value.trim(), backdropPath: $("fBackdrop").value.trim(),
+      posterPath: $("fPoster").value.trim(), posterFallbackUrl: $("fPosterFallback").value.trim(),
+      backdropPath: $("fBackdrop").value.trim(),
       trailerKey: youtubeId(trailer),
       subtitleUrl: $("fSubtitleUrl").value.trim() || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value),
       links: (() => {
@@ -361,7 +407,7 @@ async function fetchLatest() {
   $("kfStatus").textContent = latestRows.length ? `${latestRows.length} ခု ရရှိပါသည်။ Import လုပ်ရန် ရွေးပါ။` : "ဒီစာမျက်နှာမှာ Data မရှိပါ သို့မဟုတ် API Response ပုံစံ မသိရှိပါ။";
   $("kfResults").replaceChildren(...latestRows.map((m, i) => {
     const item = el("article", { className: "latest-card" },
-      el("img", { src: image(m.posterPath, "w185") || "", alt: "", loading: "lazy" }),
+      imageNode(m.posterPath, "", "w185", m.posterFallbackUrl),
       el("div", { className: "latest-info" }, el("strong", { textContent: m.title }), el("small", { textContent: `${m.type === "tv" ? "Series" : "Movie"} • ${m.year || "Year မသိ"} • TMDB ${m.tmdbId || "-"}` }),
         el("button", { type: "button", className: "primary", textContent: "Draft အဖြစ် Import", onclick: () => importLatest(i) })));
     return item;

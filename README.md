@@ -22,3 +22,8 @@ Static Firebase + Firestore + GitHub Pages streaming catalog.
 - KeepFast iframe playback controls remain inside the provider iframe. The site listens for the documented message events; browser cross-origin restrictions prevent arbitrary control of an iframe unless the provider accepts the corresponding command format.
 - The Latest API calls are made directly from the browser. If the provider blocks cross-origin (CORS) requests, a same-origin server-side proxy will be needed.
 - KeepFast's live API was not reachable from the build environment, so response parsing is defensive and should be confirmed against a live API response after deployment.
+
+
+## Cloudflare R2 poster uploads
+
+The `worker/` folder contains an authenticated Cloudflare Worker for uploading poster fallback images to the existing `flickverseposter` R2 bucket. Follow `worker/README.md` to deploy it. After deployment, set `self.R2_UPLOAD_ENDPOINT` in `config.js` to the exact Worker URL. The Worker requires the existing Firebase Admin UID as the `ADMIN_UID` secret. No R2 credentials belong in frontend code.

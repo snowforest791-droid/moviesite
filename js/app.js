@@ -1,4 +1,4 @@
-import { app, db, image, typeName, el, card } from "./firebase.js";
+import { app, db, imageNode, setImageSource, typeName, el, card } from "./firebase.js";
 import { collection, query, where, onSnapshot, doc, setDoc, addDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported }
@@ -69,7 +69,7 @@ function drawContinue() {
         ? `https://keepfast.st/embed/tv/${m.tmdbId}/${season}/${episode}`
         : (m.links || []).find(l => /keepfast\.st/i.test(l.url))?.url;
       if (link) playSource(duration > 0 ? withTime(link, watched) : link, "KeepFast", m);
-    }}, el("img", { src: image(m.posterPath, "w185"), alt: m.title, loading: "lazy", decoding: "async" }),
+    }}, imageNode(m.posterPath, m.title, "w185", m.posterFallbackUrl),
     el("span", { className: "continue-info" }, el("strong", { textContent: m.title }), el("small", { textContent: season && episode ? `Season ${season} · Episode ${episode}` : "Continue watching" })));
     if (duration > 0) {
       const bar = el("div", { className: "progress-track" }, el("span", { style: `width:${Math.max(0,Math.min(100,watched/duration*100))}%` }));
@@ -123,8 +123,8 @@ function drawHero() {
   if (!show) return;
   slide = (slide + featured.length) % featured.length;
   const m = featured[slide];
-  $("heroImg").hidden = !(m.backdropPath || m.posterPath);
-  $("heroImg").src = image(m.backdropPath || m.posterPath, "w1280");
+  $("heroImg").hidden = !(m.backdropPath || m.posterPath || m.posterFallbackUrl);
+  setImageSource($("heroImg"), m.backdropPath || m.posterPath, "w1280", m.posterFallbackUrl);
   $("heroTitle").textContent = m.title;
   $("heroMeta").textContent = meta(m);
   $("heroText").textContent = m.overview || "";
@@ -169,8 +169,8 @@ function toggle(name) {
 
 function open(m) {
   current = m;
-  const src = image(m.backdropPath || m.posterPath, "w1280");
-  $("media").replaceChildren(...(src ? [el("img", { src, alt: "" })] : []));
+  const artwork = imageNode(m.backdropPath || m.posterPath, "", "w1280", m.posterFallbackUrl);
+  $("media").replaceChildren(...(artwork.hasAttribute("src") ? [artwork] : []));
   $("dTitle").textContent = m.title;
   $("dMeta").textContent = meta(m);
   $("dOverview").textContent = m.overview || "";

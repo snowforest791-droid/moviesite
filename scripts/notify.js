@@ -27,7 +27,7 @@ async function send(tokens, data) {
   for (const movie of movies.docs) {
     const m = movie.data();
     if (m.published === false) continue;
-    const poster = m.posterPath || "";
+    const poster = m.posterFallbackUrl || m.posterPath || "";
     await send(tokens, {
       title: "🎬 အသစ်တင်ထားပါသည်",
       body: m.title,

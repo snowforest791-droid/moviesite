@@ -13,9 +13,32 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+export function setImageSource(node, path, size = "w500", fallbackUrl = "") {
+  const primary = image(path, size);
+  const fallback = /^https:\/\//i.test(fallbackUrl || "") ? fallbackUrl : "";
+  node.onerror = null;
+  if (!primary && !fallback) {
+    node.removeAttribute("src");
+    return;
+  }
+  node.src = primary || fallback;
+  if (primary && fallback && primary !== fallback) {
+    node.onerror = () => {
+      node.onerror = null;
+      node.src = fallback;
+    };
+  }
+}
+
+export function imageNode(path, alt = "", size = "w500", fallbackUrl = "") {
+  const node = el("img", { alt, loading: "lazy", decoding: "async" });
+  setImageSource(node, path, size, fallbackUrl);
+  return node;
+}
+
 export function card(m, onClick) {
   return el("button", { type: "button", className: "card", onclick: onClick },
-    el("img", { src: image(m.posterPath, "w342"), alt: m.title, loading: "lazy", decoding: "async" }),
+    imageNode(m.posterPath, m.title, "w342", m.posterFallbackUrl),
     el("span", { className: "badge", textContent: typeName(m) }),
     el("strong", { textContent: m.title }),
     el("small", { textContent: `${m.year || "-"} • ⭐ ${Number(m.rating || 0).toFixed(1)}` }));
