@@ -1,21 +1,24 @@
-# Movie Zone (Firebase + GitHub Pages)
+# Movie Zone — KeepFast Integration
 
-## Update လုပ်နည်း
-1. ဒီဖိုင်အားလုံးကို GitHub repository ထဲ upload လုပ်ပြီး Commit (`config.js` မပါလို့ မပျက်ပါ)
-2. Firebase > Firestore > Rules မှာ `firestore.rules` ကို ထည့်၊ `YOUR_ADMIN_UID` ပြောင်း၊ Publish
-3. `admin.html` > Settings မှာ TMDB key ထည့်
+Static Firebase + Firestore + GitHub Pages streaming catalog.
 
-## Admin
-- Overview: အရေအတွက်များ
-- ထည့်/ပြင်: TMDB ရှာ၊ အချက်အလက်နဲ့ trailer အလိုလိုဝင်၊ series episode
-- စာရင်း: ရှာ / ပြင် / ဖျက်
-- ကြေညာ/ကြော်ငြာ: ကြေညာချက်၊ ကြော်ငြာ၊ notification စာ
-- Inbox: visitor များ ပို့သောစာ
+## Included KeepFast features
+- Movie / TV embed URLs generated from TMDB IDs.
+- Global Player Options stored in `settings/player` and applied to KeepFast iframe URLs: `autoplay`, `title`, `poster`, `autonext`, `nextbutton`, `color`, optional `sub`.
+- KeepFast `postMessage` listener for `MEDIA_DATA` and `KF_EVENT` messages from `https://keepfast.st`.
+- Continue Watching saved in browser `localStorage` under `mz_progress` and rendered from the catalog. Movie progress can resume using `?t=`; TV progress resumes at the recorded season / episode.
+- Admin > KeepFast API fetches `/api/latest/movies?page=N` and `/api/latest/tv?page=N`. Each imported item is saved as a Draft and must be reviewed/published in Content Library.
 
-## Premium UI update
-- Redesigned cinematic dark theme with responsive mobile layout, motion effects, glass-style surfaces and updated cards.
-- Admin Control Center with animated overview cards and improved content editor/library layouts.
-- Admin library filters: search, genre, release year and content type.
-- Website name is editable from Admin > ကြေညာ/ကြော်ငြာ > Website အမည်; blank value falls back to Movie Zone.
-- Public catalog keeps genre and year filters.
-- Existing Firebase collections, authentication, KeepFast embed links, direct HTTPS links and iframe HTML parsing are retained.
+## Deployment
+1. Upload the contents of this folder to the existing GitHub repository and commit.
+2. Keep the existing `config.js` Firebase configuration and `CNAME` unchanged.
+3. In Firebase Authentication, ensure the existing admin email/password account remains enabled.
+4. Keep Firestore rules configured with the real admin UID in place of `YOUR_ADMIN_UID`.
+5. Admin > Settings > KeepFast Player Defaults can be used to configure the default player options.
+6. Admin > KeepFast API can import latest titles as drafts. Review them in Content Library before publishing.
+
+## Notes / limitations
+- Continue Watching currently follows KeepFast's documented browser-storage pattern and is saved per browser/device. Cross-device sync requires a public user sign-in/account system and per-user Firestore rules, which this source project does not currently include.
+- KeepFast iframe playback controls remain inside the provider iframe. The site listens for the documented message events; browser cross-origin restrictions prevent arbitrary control of an iframe unless the provider accepts the corresponding command format.
+- The Latest API calls are made directly from the browser. If the provider blocks cross-origin (CORS) requests, a same-origin server-side proxy will be needed.
+- KeepFast's live API was not reachable from the build environment, so response parsing is defensive and should be confirmed against a live API response after deployment.

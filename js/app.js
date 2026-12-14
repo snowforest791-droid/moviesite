@@ -5,7 +5,7 @@ import { getMessaging, getToken, onMessage, isSupported }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
 const $ = (id) => document.getElementById(id);
-let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false;
+let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null;
 
 // localStorage မရတဲ့ browser မှာလည်း site အလုပ်လုပ်အောင်
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -14,21 +14,96 @@ const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
 const linkList = (links) => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
-  .map((l) => el("button", { type: "button", className: "play-source", textContent: `▶ ${l.label}`, onclick: () => playSource(l.url, l.label) }));
+  .map((l) => el("button", { type: "button", className: "play-source", textContent: `▶ ${l.label}`, onclick: () => playSource(l.url, l.label, current) }));
 
-function playSource(url, label = "Player") {
+function keepFastOptions(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname !== "keepfast.st" && !u.hostname.endsWith(".keepfast.st")) return u.href;
+    const defaults = { autoplay: playerSettings.autoplay ?? 0, title: playerSettings.title ?? false,
+      poster: playerSettings.poster ?? true, autonext: playerSettings.autonext ?? 1,
+      nextbutton: playerSettings.nextbutton ?? 1, color: playerSettings.color || "ff3d00" };
+    if (playerSettings.sub) defaults.sub = playerSettings.sub;
+    Object.entries(defaults).forEach(([k,v]) => { if (!u.searchParams.has(k)) u.searchParams.set(k, String(v)); });
+    return u.href;
+  } catch { return url; }
+}
+function saveProgress(data) {
+  if (!data || typeof data !== "object") return;
+  const incoming = data.data && typeof data.data === "object" ? data.data : data;
+  const merged = { ...progressMap };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (value && typeof value === "object") merged[String(key)] = { ...(merged[String(key)] || {}), ...value, last_updated: Date.now() };
+  }
+  progressMap = merged;
+  save("mz_progress", progressMap);
+  drawContinue();
+}
+function drawContinue() {
+  const rows = [];
+  for (const [key, value] of Object.entries(progressMap)) {
+    const m = movies.find(x => String(x.tmdbId) === String(key) || String(x.id) === String(key));
+    if (!m || !value || typeof value !== "object") continue;
+    if (m.type === "tv" && value.show_progress && typeof value.show_progress === "object") {
+      const episodes = Object.values(value.show_progress).filter(Boolean).sort((a,b) => (b.last_updated || 0) - (a.last_updated || 0));
+      const ep = episodes[0];
+      if (ep) {
+        const raw = ep.progress;
+        const watched = typeof raw === "number" ? raw : Number(raw?.watched ?? raw?.position ?? raw?.currentTime ?? 0);
+        rows.push({ m, watched, duration: Number(raw?.duration || 0), season: ep.season || value.last_season_watched || 1, episode: ep.episode || value.last_episode_watched || 1 });
+      }
+    } else {
+      const p = value.progress || value;
+      const watched = Number(p.watched ?? p.position ?? p.currentTime ?? 0);
+      const duration = Number(p.duration || 0);
+      if (duration > 0 && watched < duration) rows.push({ m, watched, duration, season: null, episode: null });
+    }
+  }
+  $("continueSection").hidden = !rows.length;
+  $("continueGrid").replaceChildren(...rows.slice(0, 12).map(({m,watched,duration,season,episode}) => {
+    const b = card(m, () => {
+      open(m);
+      const link = season && episode
+        ? `https://keepfast.st/embed/tv/${m.tmdbId}/${season}/${episode}`
+        : (m.links || []).find(l => /keepfast\.st/i.test(l.url))?.url;
+      if (link) playSource(duration > 0 ? withTime(link, watched) : link, "KeepFast", m);
+    });
+    if (duration > 0) {
+      const bar = el("div", { className: "progress-track" }, el("span", { style: `width:${Math.max(0,Math.min(100,watched/duration*100))}%` }));
+      b.append(bar);
+    } else if (season && episode) {
+      b.append(el("small", { className: "progress-label", textContent: `ဆက်ကြည့်ရန် • S${season} E${episode}` }));
+    }
+    return b;
+  }));
+}
+function withTime(url, seconds) { try { const u = new URL(url); u.searchParams.set("t", String(Math.floor(seconds))); return u.href; } catch { return url; } }
+function onKeepFastMessage(event) {
+  if (event.origin !== "https://keepfast.st") return;
+  const msg = event.data;
+  if (!msg || typeof msg !== "object") return;
+  if (msg.type === "MEDIA_DATA") saveProgress(msg.data);
+  if (msg.type === "KF_EVENT" && msg.data) {
+    const detail = msg.data;
+    if (["pause", "seeked", "ended"].includes(detail.event)) saveProgress(detail.data || detail.progress || detail);
+  }
+}
+window.addEventListener("message", onKeepFastMessage);
+function playSource(url, label = "Player", media = current) {
   let safeUrl;
   try { safeUrl = new URL(url, location.href); } catch { return toast("Video link မမှန်ပါ"); }
   if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("ဒီ Link ကို ဖွင့်လို့မရပါ");
   const directVideo = /\.(mp4|webm|ogg)(?:$|[?#])/i.test(safeUrl.href);
+  const finalUrl = directVideo ? safeUrl.href : keepFastOptions(safeUrl.href);
   const frame = directVideo
     ? el("video", { src: safeUrl.href, controls: true, autoplay: false, playsInline: true, preload: "metadata" })
     : el("iframe", {
-        src: safeUrl.href, title: label,
+        src: finalUrl, title: label,
         allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
         allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin",
         loading: "lazy"
       });
+  activeFrame = frame;
   $("media").replaceChildren(frame);
   $("detail").scrollTop = 0;
 }
@@ -111,6 +186,7 @@ function open(m) {
   $("simHead").hidden = !similar.length;
   $("similar").replaceChildren(...similar.map((x) => card(x, () => open(x))));
   savedButtons();
+  drawContinue();
   history.replaceState(null, "", "?movie=" + m.id);
   if (!$("detail").open) $("detail").showModal();
   $("detail").scrollTop = 0;
@@ -158,6 +234,9 @@ $("themeBtn").onclick = () => {
   save("mz_theme", theme);
 };
 
+onSnapshot(doc(db, "settings", "player"), (snap) => { playerSettings = snap.data() || {}; }, () => {});
+$("clearProgress").onclick = () => { if (confirm("Continue Watching history ကို ရှင်းမှာ သေချာပါသလား?")) { progressMap = {}; save("mz_progress", progressMap); drawContinue(); } };
+
 onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (snap) => {
   movies = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -166,6 +245,7 @@ onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (sna
   fill($("genre"), [...new Set(movies.flatMap((m) => m.genres || []))].sort());
   fill($("year"), [...new Set(movies.map((m) => m.year).filter(Boolean))].sort().reverse());
   render();
+  drawContinue();
   const target = movies.find((m) => m.id === new URLSearchParams(location.search).get("movie"));
   if (target && !openedFromUrl) open(target);
   openedFromUrl = true;

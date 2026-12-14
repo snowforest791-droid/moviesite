@@ -1,13 +1,13 @@
 import { app, db, image, el, card } from "./firebase.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { collection, query, orderBy, onSnapshot, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp }
+import { collection, query, orderBy, onSnapshot, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
 const say = (t) => ($("status").textContent = t);
-let items = [], editing = null, episodes = [], stops = [], timer, searchNo = 0, pickNo = 0;
+let items = [], editing = null, episodes = [], stops = [], timer, searchNo = 0, pickNo = 0, playerDefaults = {};
 
 // Error ဖြစ်ရင် မြင်ရအောင်
 const run = async (task, done) => {
@@ -58,6 +58,15 @@ function start() {
     $("sAnnounce").value = s.announcement || "";
     $("sAdText").value = s.adText || "";
     $("sAdLink").value = s.adLink || "";
+    const player = (await getDoc(doc(db, "settings", "player"))).data() || {};
+    playerDefaults = player;
+    $("kfColor").value = player.color || "ff3d00";
+    $("kfSub").value = player.sub || "";
+    $("kfAutoplay").value = String(player.autoplay ?? 0);
+    $("kfAutonext").value = String(player.autonext ?? 1);
+    $("kfTitle").value = String(player.title ?? false);
+    $("kfPoster").value = String(player.poster ?? true);
+    $("kfNextButton").value = String(player.nextbutton ?? 1);
   });
 }
 
@@ -255,7 +264,11 @@ function keepFastUrl(type, tmdbId, season, episode) {
   const base = type === "tv"
     ? (season && episode ? `https://keepfast.st/embed/tv/${tmdbId}/${season}/${episode}` : `https://keepfast.st/embed/tv/${tmdbId}`)
     : `https://keepfast.st/embed/movie/${tmdbId}`;
-  return base + "?autoplay=0&title=false";
+  const options = { autoplay: playerDefaults.autoplay ?? 0, title: playerDefaults.title ?? false,
+    poster: playerDefaults.poster ?? true, autonext: playerDefaults.autonext ?? 1,
+    nextbutton: playerDefaults.nextbutton ?? 1, color: playerDefaults.color || "ff3d00" };
+  if (playerDefaults.sub) options.sub = playerDefaults.sub;
+  return base + "?" + new URLSearchParams(options).toString();
 }
 
 const youtubeId = (v) => v.trim().match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] || (/^[\w-]{1,20}$/.test(v.trim()) ? v.trim() : "");
@@ -297,7 +310,75 @@ $("movieForm").onsubmit = (e) => {
   }, "သိမ်းပြီးပါပြီ ✅");
 };
 
+/* ---------- KeepFast Latest API ---------- */
+let latestRows = [];
+function latestItems(payload) {
+  if (Array.isArray(payload)) return payload;
+  for (const key of ["results", "data", "items", "movies", "tv", "titles"]) {
+    if (Array.isArray(payload?.[key])) return payload[key];
+  }
+  if (payload && typeof payload === "object") {
+    const arrays = Object.values(payload).filter(Array.isArray);
+    if (arrays.length) return arrays[0];
+  }
+  return [];
+}
+function normalizeLatest(row, type) {
+  const tmdbId = Number(row.tmdb_id ?? row.tmdbId ?? row.tmdb ?? row.id);
+  const imdbId = row.imdb_id ?? row.imdbId ?? row.imdb ?? "";
+  const title = row.title ?? row.name ?? row.original_title ?? row.original_name ?? `TMDB ${tmdbId || ""}`;
+  const embed = row.embed ?? row.embed_url ?? row.embedUrl ?? row.embed_address ?? row.url ?? "";
+  const poster = row.poster_path ?? row.poster ?? row.posterPath ?? "";
+  const year = String(row.year ?? row.release_date ?? row.first_air_date ?? "").slice(0, 4);
+  const id = tmdbId ? docId(type === "tv" ? "tv" : "movie", tmdbId) : `${type}-${imdbId || Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+  const autoEmbed = embed || (tmdbId ? (type === "tv" ? `https://keepfast.st/embed/tv/${tmdbId}` : `https://keepfast.st/embed/movie/${tmdbId}`) : "");
+  return { id, tmdbId: tmdbId || null, imdbId, type: type === "tv" ? "tv" : "movie", title, year, posterPath: poster, overview: row.overview ?? row.description ?? "", rating: Number(row.rating ?? row.vote_average ?? 0), genres: Array.isArray(row.genres) ? row.genres : [], links: autoEmbed ? [{ label: "KeepFast", url: autoEmbed }] : [], raw: row };
+}
+async function fetchLatest() {
+  const type = $("kfType").value;
+  const page = Math.max(1, Number($("kfPage").value) || 1);
+  const endpoint = `https://keepfast.st/api/latest/${type}?page=${page}`;
+  $("kfStatus").textContent = "API မှ ရယူနေပါသည်...";
+  const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`KeepFast API ${response.status}`);
+  const payload = await response.json();
+  latestRows = latestItems(payload).map((r) => normalizeLatest(r, type === "tv" ? "tv" : "movie"));
+  $("kfStatus").textContent = latestRows.length ? `${latestRows.length} ခု ရရှိပါသည်။ Import လုပ်ရန် ရွေးပါ။` : "ဒီစာမျက်နှာမှာ Data မရှိပါ သို့မဟုတ် API Response ပုံစံ မသိရှိပါ။";
+  $("kfResults").replaceChildren(...latestRows.map((m, i) => {
+    const item = el("article", { className: "latest-card" },
+      el("img", { src: image(m.posterPath, "w185") || "", alt: "", loading: "lazy" }),
+      el("div", { className: "latest-info" }, el("strong", { textContent: m.title }), el("small", { textContent: `${m.type === "tv" ? "Series" : "Movie"} • ${m.year || "Year မသိ"} • TMDB ${m.tmdbId || "-"}` }),
+        el("button", { type: "button", className: "primary", textContent: "Draft အဖြစ် Import", onclick: () => importLatest(i) })));
+    return item;
+  }));
+}
+async function importLatest(index) {
+  const m = latestRows[index];
+  if (!m) return;
+  await setDoc(doc(db, "movies", m.id), {
+    tmdbId: m.tmdbId, imdbId: m.imdbId, type: m.type, title: m.title, year: m.year,
+    posterPath: m.posterPath, overview: m.overview, rating: m.rating, genres: m.genres,
+    links: m.links, episodes: [], published: false, featured: false,
+    source: "keepfast-latest", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }, { merge: true });
+  say(`${m.title} ကို Draft အဖြစ် Import လုပ်ပြီးပါပြီ။ Library မှာစစ်ပြီး Publish လုပ်ပါ။`);
+}
+$("kfFetch").onclick = () => run(fetchLatest);
+$("kfPrev").onclick = () => { $("kfPage").value = Math.max(1, (+$("kfPage").value || 1) - 1); run(fetchLatest); };
+$("kfNext").onclick = () => { $("kfPage").value = (+$("kfPage").value || 1) + 1; run(fetchLatest); };
+
 /* ---------- Settings ---------- */
+$("playerForm").onsubmit = (e) => {
+  e.preventDefault();
+  const color = $("kfColor").value.trim().replace(/^#/, "");
+  if (color && !/^[0-9a-f]{6}$/i.test(color)) return say("Player Color ကို HEX 6 လုံး ထည့်ပါ");
+  run(() => setDoc(doc(db, "settings", "player"), {
+    color: color || "ff3d00", sub: $("kfSub").value.trim(), autoplay: Number($("kfAutoplay").value),
+    autonext: Number($("kfAutonext").value), title: $("kfTitle").value === "true",
+    poster: $("kfPoster").value === "true", nextbutton: Number($("kfNextButton").value)
+  }), "KeepFast Player Settings သိမ်းပြီးပါပြီ ✅");
+};
+
 $("siteForm").onsubmit = (e) => {
   e.preventDefault();
   run(() => setDoc(doc(db, "settings", "site"), {

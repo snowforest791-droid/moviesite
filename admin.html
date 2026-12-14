@@ -23,6 +23,7 @@
     <button data-tab="library">🗂 စာရင်း</button>
     <button data-tab="announce">📢 ကြေညာ/ကြော်ငြာ</button>
     <button data-tab="inbox">✉️ Inbox</button>
+    <button data-tab="keepfast">⚡ KeepFast API</button>
     <button data-tab="settings">⚙️ Settings</button>
   </nav>
 </header>
@@ -109,8 +110,30 @@
 
     <section data-panel="inbox" hidden><ul id="inbox"></ul></section>
 
+    <section data-panel="keepfast" hidden>
+      <div class="section-heading"><div><span class="eyebrow">KEEPFAST INTEGRATION</span><h2>Latest Movies & TV Import</h2></div></div>
+      <p class="muted">KeepFast Latest API မှ နောက်ဆုံးထွက်စာရင်းကို ရယူပြီး ရွေးချယ်ထားတာတွေကို Draft အဖြစ် Import လုပ်နိုင်ပါတယ်။ Import ပြီးမှ Publish လုပ်ပါ။</p>
+      <div class="two"><label>Content Type<select id="kfType"><option value="movies">Latest Movies</option><option value="tv">Latest TV</option></select></label><label>Page<input id="kfPage" type="number" min="1" value="1"></label></div>
+      <div class="buttons"><button type="button" class="primary" id="kfFetch">Latest API မှ ရယူမည်</button><button type="button" class="ghost" id="kfPrev">Previous</button><button type="button" class="ghost" id="kfNext">Next</button></div>
+      <p id="kfStatus" class="muted"></p><div id="kfResults" class="grid small"></div>
+    </section>
+
     <section data-panel="settings" hidden>
       <div class="section-heading"><div><span class="eyebrow">BRAND & INTEGRATIONS</span><h2>Website Settings</h2></div></div>
+      <form id="playerForm">
+        <h2>KeepFast Player Defaults</h2>
+        <div class="two">
+          <label>Player Color<input id="kfColor" value="ff3d00" maxlength="6" placeholder="ff3d00"></label>
+          <label>Subtitle Language<input id="kfSub" placeholder="ဥပမာ en, my, es"></label>
+          <label>Autoplay<select id="kfAutoplay"><option value="0">ပိတ်ထားမည်</option><option value="1">ဖွင့်မည်</option></select></label>
+          <label>Auto Next<select id="kfAutonext"><option value="1">ဖွင့်မည်</option><option value="0">ပိတ်ထားမည်</option></select></label>
+          <label>Player Title<select id="kfTitle"><option value="false">ဖျောက်မည်</option><option value="true">ပြမည်</option></select></label>
+          <label>Poster<select id="kfPoster"><option value="true">ပြမည်</option><option value="false">ဖျောက်မည်</option></select></label>
+          <label>Next Episode Button<select id="kfNextButton"><option value="1">ပြမည်</option><option value="0">မပြ</option></select></label>
+        </div>
+        <button class="primary">Player Settings သိမ်းမည်</button>
+        <p class="muted">ဤ Setting များသည် KeepFast iframe URL တွင် Parameter အဖြစ် ထည့်ပေးပါမည်။ KeepFast က လက်ခံသည့် option များသာ အကျိုးသက်ရောက်ပါမည်။</p>
+      </form>
       <form id="keyForm">
         <h2>TMDB</h2>
         <input id="tmdbKey" type="password" placeholder="API Key သို့ Read Access Token" autocomplete="off">
