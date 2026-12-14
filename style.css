@@ -9,3 +9,17 @@
 
 /* KeepFast integration + continue watching */
 .continue-section{margin:28px 0 34px}.continue-section .heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.progress-track{height:4px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;margin:8px 10px 10px}.progress-track span{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#31d7bd);border-radius:99px}.latest-card{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:16px;background:var(--surface,rgba(255,255,255,.04));min-width:0}.latest-card img{width:76px;height:112px;object-fit:cover;border-radius:10px;background:#171923}.latest-info{display:grid;gap:8px;min-width:0}.latest-info strong{line-height:1.35}.latest-info small{color:var(--muted,#9ca3af)}.latest-info button{justify-self:start}.media iframe,.media video{width:100%;aspect-ratio:16/9;border:0;background:#05060a;border-radius:14px}.media video{height:auto}.admin-main [data-panel="keepfast"] .grid{margin-top:16px}
+
+
+/* Flickverse poster refinement */
+.grid:not(.small){grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;align-items:start}
+@media(min-width:600px){.grid:not(.small){grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px}}
+@media(min-width:1000px){.grid:not(.small){grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 22px}}
+@media(min-width:1400px){.grid:not(.small){grid-template-columns:repeat(6,minmax(0,1fr))}}
+.card{display:block;width:100%;overflow:visible;border-radius:16px}
+.card img{aspect-ratio:2/3;object-fit:cover;object-position:center top;background:linear-gradient(145deg,#1c2638,#0b1019);border:1px solid #ffffff18;box-shadow:0 12px 28px #0003;transition:transform .3s ease,box-shadow .3s ease;image-rendering:auto}
+.card:hover img{transform:translateY(-4px);box-shadow:0 20px 38px #0006}
+.card strong{font-size:.9rem;line-height:1.4;margin-top:10px}
+.subtitle-link{display:block;width:100%;margin-top:9px;padding:12px 14px;border:1px solid #70b7ff55;border-radius:12px;background:linear-gradient(110deg,#17385a,#19263b);color:#d8edff;text-align:center;font-weight:750}
+.subtitle-link:hover{background:linear-gradient(110deg,#1d4d78,#223957)}
+.brand b{letter-spacing:-.025em}

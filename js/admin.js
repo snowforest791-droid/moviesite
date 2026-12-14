@@ -54,7 +54,7 @@ function start() {
   run(async () => {
     $("tmdbKey").value = (await getDoc(doc(db, "private", "tmdb"))).data()?.key || "";
     const s = (await getDoc(doc(db, "settings", "site"))).data() || {};
-    $("sName").value = s.siteName || "";
+    $("sName").value = (!s.siteName || s.siteName === "Movie Zone") ? "Flickverse" : s.siteName;
     $("sAnnounce").value = s.announcement || "";
     $("sAdText").value = s.adText || "";
     $("sAdLink").value = s.adLink || "";
@@ -156,18 +156,19 @@ function importTitle(type, tmdbId) {
     const id = docId(type, tmdbId);
     const existing = items.find((m) => m.id === id);
     if (existing) { fillForm(existing, id); $("results").replaceChildren(); return say("တင်ပြီးသားမို့ ပြင်ဆင်ရန် ဖွင့်ထားပါသည်"); }
-    const d = await tmdb(`${type}/${tmdbId}`, { append_to_response: "videos", include_video_language: "en,null" });
+    const d = await tmdb(`${type}/${tmdbId}`, { append_to_response: "videos,external_ids", include_video_language: "en,null" });
     if (mine !== pickNo) return;
     const videos = (d.videos?.results || []).filter((v) => v.site === "YouTube");
     const best = videos.find((v) => v.type === "Trailer" && v.official) ||
       videos.find((v) => v.type === "Trailer") || videos.find((v) => v.type === "Teaser") || videos[0];
     fillForm({
-      tmdbId, type, title: d.title || d.name,
+      tmdbId, imdbId: d.imdb_id || d.external_ids?.imdb_id || "", type, title: d.title || d.name,
       year: (d.release_date || d.first_air_date || "").slice(0, 4),
       rating: Math.round((d.vote_average || 0) * 10) / 10,
       genres: (d.genres || []).map((g) => g.name),
       overview: d.overview || "", posterPath: d.poster_path || "", backdropPath: d.backdrop_path || "",
       trailerKey: best?.key || "",
+      subtitleUrl: openSubtitlesSearchUrl(d.title || d.name, (d.release_date || d.first_air_date || "").slice(0, 4)),
       releaseStatus: type === "tv" ? (d.status === "Ended" ? "Completed" : "Ongoing") : ""
     }, null);
     $("results").replaceChildren();
@@ -176,6 +177,14 @@ function importTitle(type, tmdbId) {
 }
 
 /* ---------- Form ---------- */
+function openSubtitlesSearchUrl(title, year = "", season = null, episode = null) {
+  const slug = String(title || "").trim().toLowerCase().normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (!slug) return "";
+  let url = `https://www.opensubtitles.org/en/search2/sublanguageid-eng/moviename-${slug}`;
+  if (season && episode) url += `/season-${season}/episode-${episode}`;
+  return url;
+}
 function linkRow(label = "", url = "") {
   const row = el("div", { className: "row" },
     el("input", { placeholder: "Server အမည်", value: label }),
@@ -210,6 +219,7 @@ function drawEpisodes() {
     return el("details", {},
       el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}${ep.links?.length ? " ✅" : ""}` }),
       links,
+      el("label", { textContent: "OpenSubtitles English URL" }, el("input", { type: "url", placeholder: "အလိုအလျောက်ထည့်ထားသော Subtitle Search URL", value: ep.subtitleUrl || openSubtitlesSearchUrl(editing?.title || $("fTitle").value, $("fYear").value, ep.season, ep.number), oninput: (e) => { ep.subtitleUrl = e.target.value.trim(); } })),
       el("button", { type: "button", className: "ghost", textContent: "+ Link", onclick: () => links.append(linkRow()) }),
       el("button", { type: "button", className: "ghost", textContent: "Episode ဖျက်", onclick: () => { episodes.splice(episodes.indexOf(ep), 1); drawEpisodes(); } }));
   }));
@@ -239,12 +249,13 @@ $("fType").onchange = syncType;
 
 function fillForm(m, id) {
   pickNo++;
-  editing = { id, tmdbId: m.tmdbId || null, createdAt: m.createdAt || null, notifyPending: !!m.notifyPending };
+  editing = { id, tmdbId: m.tmdbId || null, imdbId: m.imdbId || "", title: m.title || "", createdAt: m.createdAt || null, notifyPending: !!m.notifyPending };
   $("formTitle").textContent = id ? "ပြင်ဆင်ရန်: " + m.title : "အသစ်ထည့်ရန်";
   const values = {
     fTitle: m.title, fType: m.type || "movie", fYear: m.year, fRating: m.rating, fRelease: m.releaseStatus,
     fGenres: (m.genres || []).join(", "), fOverview: m.overview, fReview: m.review,
-    fPoster: m.posterPath, fBackdrop: m.backdropPath, fTrailer: m.trailerKey
+    fPoster: m.posterPath, fBackdrop: m.backdropPath, fTrailer: m.trailerKey,
+    fSubtitleUrl: m.subtitleUrl || openSubtitlesSearchUrl(m.title, m.year)
   };
   Object.entries(values).forEach(([k, v]) => ($(k).value = v ?? ""));
   $("fPublished").checked = m.published !== false;
@@ -282,13 +293,14 @@ $("movieForm").onsubmit = (e) => {
     const id = editing.id || (editing.tmdbId ? docId(type, editing.tmdbId) : "m-" + Date.now());
     const published = $("fPublished").checked;
     await setDoc(doc(db, "movies", id), {
-      tmdbId: editing.tmdbId, type, published,
+      tmdbId: editing.tmdbId, imdbId: editing.imdbId || "", type, published,
       title: $("fTitle").value.trim(), year: $("fYear").value.trim(), rating: +$("fRating").value || 0,
       releaseStatus: $("fRelease").value,
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
       overview: $("fOverview").value.trim(), review: $("fReview").value.trim(),
       posterPath: $("fPoster").value.trim(), backdropPath: $("fBackdrop").value.trim(),
       trailerKey: youtubeId(trailer),
+      subtitleUrl: $("fSubtitleUrl").value.trim() || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value),
       links: (() => {
         const manual = readLinks($("linkRows"));
         const automatic = editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
@@ -296,6 +308,7 @@ $("movieForm").onsubmit = (e) => {
       })(),
       episodes: type === "tv" ? episodes.map((ep) => ({
         ...ep,
+        subtitleUrl: ep.subtitleUrl || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value, ep.season, ep.number),
         links: [
           ...(editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) }] : []),
           ...(ep.links || []).filter((l) => l.url !== (editing.tmdbId ? keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) : ""))
@@ -382,7 +395,7 @@ $("playerForm").onsubmit = (e) => {
 $("siteForm").onsubmit = (e) => {
   e.preventDefault();
   run(() => setDoc(doc(db, "settings", "site"), {
-    siteName: $("sName").value.trim() || "Movie Zone", announcement: $("sAnnounce").value.trim(),
+    siteName: $("sName").value.trim() || "Flickverse", announcement: $("sAnnounce").value.trim(),
     adText: $("sAdText").value.trim(), adLink: $("sAdLink").value.trim()
   }), "သိမ်းပြီးပါပြီ ✅");
 };

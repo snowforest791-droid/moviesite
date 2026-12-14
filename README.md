@@ -1,4 +1,4 @@
-# Movie Zone — KeepFast Integration
+# Flickverse — KeepFast Integration
 
 Static Firebase + Firestore + GitHub Pages streaming catalog.
 

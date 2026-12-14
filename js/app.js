@@ -177,12 +177,17 @@ function open(m) {
   $("dReview").textContent = m.review || "";
   $("dReview").hidden = !m.review;
   const movieLinks = linkList(m.links);
+  if (m.subtitleUrl && /^https:\/\//i.test(m.subtitleUrl)) {
+    movieLinks.push(el("a", { href: m.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "CC English Subtitle — OpenSubtitles မှာဖွင့်ရန်" }));
+  }
   $("dLinks").replaceChildren(...(movieLinks.length ? movieLinks : [el("p", { className: "muted", textContent: "ကြည့်ရန် Server မရှိသေးပါ" })]));
   $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => {
     const sources = linkList(ep.links);
     return el("details", {},
       el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}` }),
-      el("div", { className: "links" }, ...(sources.length ? sources : [el("p", { className: "muted", textContent: "ဒီ Episode အတွက် Link မရှိသေးပါ" })])));
+      el("div", { className: "links" },
+        ...(sources.length ? sources : [el("p", { className: "muted", textContent: "ဒီ Episode အတွက် Link မရှိသေးပါ" })]),
+        ...(ep.subtitleUrl && /^https:\/\//i.test(ep.subtitleUrl) ? [el("a", { href: ep.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "CC English Subtitle — OpenSubtitles မှာဖွင့်ရန်" })] : [])));
   }));
   const similar = movies.filter((x) => x.id !== m.id && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
   $("simHead").hidden = !similar.length;
@@ -255,7 +260,7 @@ onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (sna
 
 onSnapshot(doc(db, "settings", "site"), (snap) => {
   const site = snap.data() || {};
-  const name = site.siteName || "Movie Zone";
+  const name = (!site.siteName || site.siteName === "Movie Zone") ? "Flickverse" : site.siteName;
   document.title = name;
   document.querySelector(".brand b").firstChild.textContent = name;
   $("footName").textContent = name;
