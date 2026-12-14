@@ -5,11 +5,13 @@ import { getMessaging, getToken, onMessage, isSupported }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
 const $ = (id) => document.getElementById(id);
-let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null;
 
 // localStorage မရတဲ့ browser မှာလည်း site အလုပ်လုပ်အောင်
+// load ကို အသုံးမပြုမီ အရင်ကြေညာထားရမည် (Temporal Dead Zone error ကို ကာကွယ်ရန်)
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null;
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
