@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Control Panel</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -38,7 +38,7 @@
 
     <section data-panel="editor" hidden>
       <h2>TMDB မှ ရှာရန်</h2>
-      <input id="query" type="search" placeholder="Movie / Series အမည် ရိုက်ပါ..." autocomplete="off">
+      <input id="query" type="search" placeholder="အမည် ရိုက်ပါ သို့ IMDb link ကူးထည့်ပါ..." autocomplete="off">
       <div id="results" class="grid small"></div>
       <form id="movieForm">
         <h2 id="formTitle">အသစ်ထည့်ရန်</h2>
@@ -52,11 +52,11 @@
         <label>Genre (comma ခြားပါ)<input id="fGenres"></label>
         <label>ဇာတ်လမ်းအကျဉ်း<textarea id="fOverview" rows="4"></textarea></label>
         <label>ကိုယ်ပိုင်အညွှန်း / Review<textarea id="fReview" rows="3"></textarea></label>
+        <label>IMDb ID သို့ link<input id="fImdb" placeholder="tt1234567"></label>
         <label>Poster (TMDB path သို့ URL)<input id="fPoster"></label>
         <label>Backdrop<input id="fBackdrop"></label>
         <label>Trailer (YouTube link သို့ ID - အလိုလိုဝင်ပါသည်)<input id="fTrailer"></label>
-        <h3>Streaming Servers</h3>
-        <p class="muted">TMDB မှ ရွေးထားပါက KeepFast Player Link ကို အလိုအလျောက် ထည့်ပေးပါမည်။ HTTPS URL သို့ iframe HTML code ကိုလည်း ထည့်နိုင်ပါသည်။</p>
+        <h3>Link များ</h3>
         <div id="linkRows"></div>
         <button type="button" id="addLink" class="ghost">+ Link</button>
         <div id="episodeBox" hidden>
@@ -112,6 +112,6 @@
   </div>
 </main>
 <script src="config.js"></script>
-<script type="module" src="js/admin.js?v=4"></script>
+<script type="module" src="js/admin.js?v=5"></script>
 </body>
 </html>
