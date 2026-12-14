@@ -40,6 +40,7 @@ function start() {
     items.filter((m) => m.published === undefined)
       .forEach((m) => run(() => updateDoc(doc(db, "movies", m.id), { published: true })));
     drawStats();
+    fillLibraryFilters();
     drawList();
   }, fail));
   stops.push(onSnapshot(query(collection(db, "messages"), orderBy("createdAt", "desc")), (snap) => {
@@ -79,9 +80,21 @@ function drawStats() {
   ].map(([label, n]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: label }))));
 }
 
+function fillLibraryFilters() {
+  const update = (id, values) => {
+    const select = $(id), chosen = select.value;
+    select.replaceChildren(select.options[0], ...values.map((v) => el("option", { value: v, textContent: v })));
+    select.value = values.includes(chosen) ? chosen : "";
+  };
+  update("libGenre", [...new Set(items.flatMap((m) => m.genres || []))].sort());
+  update("libYear", [...new Set(items.map((m) => String(m.year || "")).filter(Boolean))].sort().reverse());
+}
 function drawList() {
   const q = $("libSearch").value.trim().toLowerCase();
-  $("list").replaceChildren(...items.filter((m) => m.title.toLowerCase().includes(q)).map((m) =>
+  const genre = $("libGenre").value, year = $("libYear").value, type = $("libType").value;
+  const found = items.filter((m) => m.title.toLowerCase().includes(q) && (!genre || (m.genres || []).includes(genre)) && (!year || String(m.year) === year) && (!type || (m.type || "movie") === type));
+  $("libraryCount").textContent = `${found.length} / ${items.length} titles`;
+  $("list").replaceChildren(...found.map((m) =>
     el("li", {},
       el("img", { src: image(m.posterPath, "w92"), alt: "", className: "thumb" }),
       el("span", { textContent: `${m.title} (${m.year || "-"})${m.published === false ? " • Draft" : ""}` }),
@@ -90,7 +103,7 @@ function drawList() {
         if (confirm(`"${m.title}" ကို ဖျက်မှာ သေချာပါသလား?`)) run(() => deleteDoc(doc(db, "movies", m.id)), "ဖျက်ပြီးပါပြီ");
       } }))));
 }
-$("libSearch").oninput = drawList;
+["libSearch", "libGenre", "libYear", "libType"].forEach((id) => $(id).addEventListener("input", drawList));
 
 /* ---------- TMDB ---------- */
 async function tmdb(path, params = {}) {
@@ -113,15 +126,6 @@ $("query").oninput = () => {
   const mine = ++searchNo;
   if (q.length < 2) return $("results").replaceChildren();
   timer = setTimeout(() => run(async () => {
-    // IMDb link သို့ ID (tt...) ကူးထည့်ရင် တိုက်ရိုက်ယူ
-    const imdb = q.match(/tt\d{7,10}/)?.[0];
-    if (imdb) {
-      const found = await tmdb("find/" + imdb, { external_source: "imdb_id" });
-      if (mine !== searchNo) return;
-      const movie = found.movie_results?.[0], show = found.tv_results?.[0];
-      if (!movie && !show) return say("IMDb ID နဲ့ ရှာမတွေ့ပါ");
-      return importTitle(movie ? "movie" : "tv", (movie || show).id);
-    }
     const { results } = await tmdb("search/multi", { query: q });
     if (mine !== searchNo) return;
     const found = results.filter((r) => r.media_type === "movie" || r.media_type === "tv").slice(0, 9);
@@ -143,13 +147,13 @@ function importTitle(type, tmdbId) {
     const id = docId(type, tmdbId);
     const existing = items.find((m) => m.id === id);
     if (existing) { fillForm(existing, id); $("results").replaceChildren(); return say("တင်ပြီးသားမို့ ပြင်ဆင်ရန် ဖွင့်ထားပါသည်"); }
-    const d = await tmdb(`${type}/${tmdbId}`, { append_to_response: "videos,external_ids", include_video_language: "en,null" });
+    const d = await tmdb(`${type}/${tmdbId}`, { append_to_response: "videos", include_video_language: "en,null" });
     if (mine !== pickNo) return;
     const videos = (d.videos?.results || []).filter((v) => v.site === "YouTube");
     const best = videos.find((v) => v.type === "Trailer" && v.official) ||
       videos.find((v) => v.type === "Trailer") || videos.find((v) => v.type === "Teaser") || videos[0];
     fillForm({
-      tmdbId, type, title: d.title || d.name, imdbId: d.external_ids?.imdb_id || "",
+      tmdbId, type, title: d.title || d.name,
       year: (d.release_date || d.first_air_date || "").slice(0, 4),
       rating: Math.round((d.vote_average || 0) * 10) / 10,
       genres: (d.genres || []).map((g) => g.name),
@@ -164,22 +168,27 @@ function importTitle(type, tmdbId) {
 
 /* ---------- Form ---------- */
 function linkRow(label = "", url = "") {
-  const address = el("input", { placeholder: "https://... သို့ embed code", value: url });
-  // <iframe> code ကူးထည့်ရင် link ကိုပဲ ယူ
-  address.oninput = () => {
-    const src = address.value.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i)?.[1];
-    if (src) address.value = src.startsWith("//") ? "https:" + src : src;
-  };
   const row = el("div", { className: "row" },
-    el("input", { placeholder: "အမည်", value: label }),
-    address,
+    el("input", { placeholder: "Server အမည်", value: label }),
+    el("input", { placeholder: "HTTPS URL သို့ iframe HTML code", type: "text", value: url }),
     el("button", { type: "button", className: "ghost", textContent: "✕", onclick: () => row.remove() }));
   return row;
 }
+function normalizeEmbedInput(value) {
+  const raw = (value || "").trim();
+  if (!raw) return "";
+  // HTML iframe code ထဲက src ကိုသာ ယူပြီး သိမ်းမည်
+  const src = raw.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i)?.[1];
+  const url = src || raw;
+  try {
+    const parsed = new URL(url);
+    return ["https:", "http:"].includes(parsed.protocol) ? parsed.href : "";
+  } catch { return ""; }
+}
 const readLinks = (box) => [...box.children].map((row) => {
   const [a, b] = row.querySelectorAll("input");
-  return { label: a.value.trim() || "ကြည့်ရန်", url: b.value.trim() };
-}).filter((l) => /^https?:\/\//i.test(l.url));
+  return { label: a.value.trim() || "ကြည့်ရန်", url: normalizeEmbedInput(b.value) };
+}).filter((l) => l.url);
 $("addLink").onclick = () => $("linkRows").append(linkRow());
 
 function drawEpisodes() {
@@ -226,7 +235,7 @@ function fillForm(m, id) {
   const values = {
     fTitle: m.title, fType: m.type || "movie", fYear: m.year, fRating: m.rating, fRelease: m.releaseStatus,
     fGenres: (m.genres || []).join(", "), fOverview: m.overview, fReview: m.review,
-    fImdb: m.imdbId, fPoster: m.posterPath, fBackdrop: m.backdropPath, fTrailer: m.trailerKey
+    fPoster: m.posterPath, fBackdrop: m.backdropPath, fTrailer: m.trailerKey
   };
   Object.entries(values).forEach(([k, v]) => ($(k).value = v ?? ""));
   $("fPublished").checked = m.published !== false;
@@ -240,6 +249,14 @@ function fillForm(m, id) {
 const reset = () => { fillForm({}, null); $("query").value = ""; $("results").replaceChildren(); };
 $("resetBtn").onclick = reset;
 reset();
+
+function keepFastUrl(type, tmdbId, season, episode) {
+  if (!tmdbId) return "";
+  const base = type === "tv"
+    ? (season && episode ? `https://keepfast.st/embed/tv/${tmdbId}/${season}/${episode}` : `https://keepfast.st/embed/tv/${tmdbId}`)
+    : `https://keepfast.st/embed/movie/${tmdbId}`;
+  return base + "?autoplay=0&title=false";
+}
 
 const youtubeId = (v) => v.trim().match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] || (/^[\w-]{1,20}$/.test(v.trim()) ? v.trim() : "");
 
@@ -255,13 +272,22 @@ $("movieForm").onsubmit = (e) => {
       tmdbId: editing.tmdbId, type, published,
       title: $("fTitle").value.trim(), year: $("fYear").value.trim(), rating: +$("fRating").value || 0,
       releaseStatus: $("fRelease").value,
-      imdbId: $("fImdb").value.match(/tt\d{7,10}/)?.[0] || "",
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
       overview: $("fOverview").value.trim(), review: $("fReview").value.trim(),
       posterPath: $("fPoster").value.trim(), backdropPath: $("fBackdrop").value.trim(),
       trailerKey: youtubeId(trailer),
-      links: readLinks($("linkRows")),
-      episodes: type === "tv" ? episodes : [],
+      links: (() => {
+        const manual = readLinks($("linkRows"));
+        const automatic = editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
+        return [...automatic, ...manual.filter((l) => l.url !== automatic[0]?.url)];
+      })(),
+      episodes: type === "tv" ? episodes.map((ep) => ({
+        ...ep,
+        links: [
+          ...(editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) }] : []),
+          ...(ep.links || []).filter((l) => l.url !== (editing.tmdbId ? keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) : ""))
+        ]
+      })) : [],
       featured: $("fFeatured").checked,
       notifyPending: published && $("fNotify").checked,
       createdAt: editing.createdAt || serverTimestamp(),
@@ -275,7 +301,7 @@ $("movieForm").onsubmit = (e) => {
 $("siteForm").onsubmit = (e) => {
   e.preventDefault();
   run(() => setDoc(doc(db, "settings", "site"), {
-    siteName: $("sName").value.trim(), announcement: $("sAnnounce").value.trim(),
+    siteName: $("sName").value.trim() || "Movie Zone", announcement: $("sAnnounce").value.trim(),
     adText: $("sAdText").value.trim(), adLink: $("sAdLink").value.trim()
   }), "သိမ်းပြီးပါပြီ ✅");
 };

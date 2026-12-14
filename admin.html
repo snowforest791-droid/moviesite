@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Control Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-row">
-    <a class="brand" href="./"><i>▶</i><b>Control Panel<small>ADMIN</small></b></a>
+    <a class="brand" href="./"><i>✦</i><b>Studio Console<small>MOVIE PLATFORM / ADMIN</small></b></a>
     <a href="./">Website ကြည့်ရန်</a>
     <button id="logoutBtn" class="ghost" hidden>ထွက်မည်</button>
   </div>
@@ -23,7 +26,8 @@
     <button data-tab="settings">⚙️ Settings</button>
   </nav>
 </header>
-<main class="wrap narrow">
+<main class="wrap admin-main">
+  <div class="admin-intro"><div><span class="eyebrow">WORKSPACE / CONTROL CENTER</span><h1>Content Studio</h1><p>Manage your movies, series, streaming sources and website experience.</p></div><div class="live-pill"><i></i> SYSTEM ONLINE</div></div>
   <form id="loginForm">
     <input id="email" type="email" placeholder="Email" required>
     <input id="password" type="password" placeholder="Password" required>
@@ -33,12 +37,14 @@
 
   <div id="panel" hidden>
     <section data-panel="overview">
+      <div class="section-heading"><div><span class="eyebrow">AT A GLANCE</span><h2>Dashboard Overview</h2></div><span class="muted">Live library statistics</span></div>
       <div id="stats" class="stats"></div>
     </section>
 
     <section data-panel="editor" hidden>
-      <h2>TMDB မှ ရှာရန်</h2>
-      <input id="query" type="search" placeholder="အမည် ရိုက်ပါ သို့ IMDb link ကူးထည့်ပါ..." autocomplete="off">
+      <div class="section-heading"><div><span class="eyebrow">CONTENT WORKFLOW</span><h2>Movie & Series Editor</h2></div></div>
+      <h3>TMDB မှ ရှာရန်</h3>
+      <input id="query" type="search" placeholder="Movie / Series အမည် ရိုက်ပါ..." autocomplete="off">
       <div id="results" class="grid small"></div>
       <form id="movieForm">
         <h2 id="formTitle">အသစ်ထည့်ရန်</h2>
@@ -52,11 +58,11 @@
         <label>Genre (comma ခြားပါ)<input id="fGenres"></label>
         <label>ဇာတ်လမ်းအကျဉ်း<textarea id="fOverview" rows="4"></textarea></label>
         <label>ကိုယ်ပိုင်အညွှန်း / Review<textarea id="fReview" rows="3"></textarea></label>
-        <label>IMDb ID သို့ link<input id="fImdb" placeholder="tt1234567"></label>
         <label>Poster (TMDB path သို့ URL)<input id="fPoster"></label>
         <label>Backdrop<input id="fBackdrop"></label>
         <label>Trailer (YouTube link သို့ ID - အလိုလိုဝင်ပါသည်)<input id="fTrailer"></label>
-        <h3>Link များ</h3>
+        <h3>Streaming Servers</h3>
+        <p class="muted">TMDB မှ ရွေးထားပါက KeepFast Player Link ကို အလိုအလျောက် ထည့်ပေးပါမည်။ HTTPS URL သို့ iframe HTML code ကိုလည်း ထည့်နိုင်ပါသည်။</p>
         <div id="linkRows"></div>
         <button type="button" id="addLink" class="ghost">+ Link</button>
         <div id="episodeBox" hidden>
@@ -77,14 +83,16 @@
     </section>
 
     <section data-panel="library" hidden>
-      <input id="libSearch" type="search" placeholder="စာရင်းထဲ ရှာရန်...">
+      <div class="section-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h2>Content Library</h2></div><span id="libraryCount" class="muted"></span></div>
+      <div class="library-tools"><input id="libSearch" type="search" placeholder="စာရင်းထဲ ရှာရန်..."><select id="libGenre"><option value="">Genre အားလုံး</option></select><select id="libYear"><option value="">Year အားလုံး</option></select><select id="libType"><option value="">အမျိုးအစားအားလုံး</option><option value="movie">Movies</option><option value="tv">Series</option></select></div>
       <ul id="list"></ul>
     </section>
 
     <section data-panel="announce" hidden>
+      <div class="section-heading"><div><span class="eyebrow">COMMUNICATION</span><h2>Announcements & Notifications</h2></div></div>
       <form id="siteForm">
-        <h2>ကြေညာချက်နဲ့ ကြော်ငြာ</h2>
-        <label>Website အမည်<input id="sName"></label>
+        <h2>Website အမည်၊ ကြေညာချက်နဲ့ ကြော်ငြာ</h2>
+        <label>Website အမည် / Brand Name<input id="sName" placeholder="ဥပမာ - My Cinema, Aung Movie, Movie Hub" maxlength="40"></label>
         <label>ကြေညာချက် (အလွတ်ထားရင် မပြ)<textarea id="sAnnounce" rows="2"></textarea></label>
         <label>ကြော်ငြာစာ<input id="sAdText"></label>
         <label>ကြော်ငြာ link<input id="sAdLink" type="url" placeholder="https://..."></label>
@@ -102,6 +110,7 @@
     <section data-panel="inbox" hidden><ul id="inbox"></ul></section>
 
     <section data-panel="settings" hidden>
+      <div class="section-heading"><div><span class="eyebrow">BRAND & INTEGRATIONS</span><h2>Website Settings</h2></div></div>
       <form id="keyForm">
         <h2>TMDB</h2>
         <input id="tmdbKey" type="password" placeholder="API Key သို့ Read Access Token" autocomplete="off">

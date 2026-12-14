@@ -1,12 +1,11 @@
 import { app, db, image, typeName, el, card } from "./firebase.js";
-import { t, lang, translate, switchLang } from "./i18n.js";
 import { collection, query, where, onSnapshot, doc, setDoc, addDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
 const $ = (id) => document.getElementById(id);
-let loaded = false, movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false;
+let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false;
 
 // localStorage မရတဲ့ browser မှာလည်း site အလုပ်လုပ်အောင်
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -14,25 +13,25 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
-// keepfast.st နဲ့ /embed/ link တွေကို website ထဲမှာပဲ ဖွင့်
-const isEmbed = (url) => {
-  try {
-    const u = new URL(url);
-    return u.protocol === "https:" && (/(^|\.)keepfast\.st$/.test(u.hostname) || /\/(embed|e)\//.test(u.pathname));
-  } catch { return false; }
-};
-function play(url) {
-  // sandbox က ကြော်ငြာ popup နဲ့ စာမျက်နှာလွှဲတာကို တားပေးပါတယ်
-  const frame = el("iframe", { title: "Player", allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowFullscreen: true });
-  frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-forms");
-  frame.src = url;
-  $("media").replaceChildren(frame, el("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "newtab", textContent: t("newTab") }));
+const linkList = (links) => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
+  .map((l) => el("button", { type: "button", className: "play-source", textContent: `▶ ${l.label}`, onclick: () => playSource(l.url, l.label) }));
+
+function playSource(url, label = "Player") {
+  let safeUrl;
+  try { safeUrl = new URL(url, location.href); } catch { return toast("Video link မမှန်ပါ"); }
+  if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("ဒီ Link ကို ဖွင့်လို့မရပါ");
+  const directVideo = /\.(mp4|webm|ogg)(?:$|[?#])/i.test(safeUrl.href);
+  const frame = directVideo
+    ? el("video", { src: safeUrl.href, controls: true, autoplay: false, playsInline: true, preload: "metadata" })
+    : el("iframe", {
+        src: safeUrl.href, title: label,
+        allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
+        allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin",
+        loading: "lazy"
+      });
+  $("media").replaceChildren(frame);
   $("detail").scrollTop = 0;
 }
-const linkList = (links) => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
-  .map((l) => isEmbed(l.url)
-    ? el("button", { type: "button", className: "primary play", textContent: "▶ " + l.label, onclick: () => play(l.url) })
-    : el("a", { href: l.url, textContent: l.label, target: "_blank", rel: "noopener noreferrer" }));
 
 function toast(text) {
   $("toast").textContent = text;
@@ -72,14 +71,14 @@ function render() {
   if ($("sort").value === "rating") found.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   if ($("sort").value === "name") found.sort((a, b) => a.title.localeCompare(b.title));
   $("grid").replaceChildren(...found.map((m) => card(m, () => open(m))));
-  $("count").textContent = `${found.length} ${t("count")}`;
-  $("status").textContent = found.length ? "" : t("empty");
+  $("count").textContent = `${found.length} ကား`;
+  $("status").textContent = found.length ? "" : "ဇာတ်ကား မရှိသေးပါ";
   drawHero();
 }
 
 function savedButtons() {
-  $("dList").textContent = saved.list.includes(current.id) ? t("inList") : t("addList");
-  $("dLater").textContent = saved.later.includes(current.id) ? t("inLater") : "🕒 " + t("later");
+  $("dList").textContent = saved.list.includes(current.id) ? "♥ My List ထဲရှိ" : "♡ My List";
+  $("dLater").textContent = saved.later.includes(current.id) ? "✓ Watch Later ထဲရှိ" : "🕒 Watch Later";
 }
 
 function toggle(name) {
@@ -98,14 +97,16 @@ function open(m) {
   $("dMeta").textContent = meta(m);
   $("dOverview").textContent = m.overview || "";
   $("dTrailer").hidden = !m.trailerKey;
-  $("dImdb").hidden = !/^tt\d+$/.test(m.imdbId || "");
-  $("dImdb").href = `https://www.imdb.com/title/${m.imdbId}/`;
   $("dReview").textContent = m.review || "";
   $("dReview").hidden = !m.review;
-  $("dLinks").replaceChildren(...linkList(m.links));
-  $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => el("details", {},
-    el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}` }),
-    el("div", { className: "links" }, ...(linkList(ep.links).length ? linkList(ep.links) : [el("p", { className: "muted", textContent: t("noLink") })])))));
+  const movieLinks = linkList(m.links);
+  $("dLinks").replaceChildren(...(movieLinks.length ? movieLinks : [el("p", { className: "muted", textContent: "ကြည့်ရန် Server မရှိသေးပါ" })]));
+  $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => {
+    const sources = linkList(ep.links);
+    return el("details", {},
+      el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}` }),
+      el("div", { className: "links" }, ...(sources.length ? sources : [el("p", { className: "muted", textContent: "ဒီ Episode အတွက် Link မရှိသေးပါ" })])));
+  }));
   const similar = movies.filter((x) => x.id !== m.id && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
   $("simHead").hidden = !similar.length;
   $("similar").replaceChildren(...similar.map((x) => card(x, () => open(x))));
@@ -129,29 +130,18 @@ $("dLater").onclick = () => toggle("later");
 $("dShare").onclick = async () => {
   try {
     if (navigator.share) await navigator.share({ title: current.title, url: location.href });
-    else { await navigator.clipboard.writeText(location.href); toast(t("copied")); }
+    else { await navigator.clipboard.writeText(location.href); toast("Link ကူးပြီးပါပြီ"); }
   } catch {}
 };
 $("closeBtn").onclick = () => $("detail").close();
 $("detail").onclose = () => { $("media").replaceChildren(); history.replaceState(null, "", location.pathname); };
-
-function heading() {
-  $("heading").textContent = t({ all: "all", movie: "movies", tv: "series", list: "list", later: "later" }[view]);
-}
-function language() {
-  translate();
-  $("langBtn").textContent = lang === "en" ? "EN" : "မြန်";
-  heading();
-  if (loaded) render();
-}
-$("langBtn").onclick = () => { switchLang(); language(); };
 
 $("tabs").onclick = (e) => {
   const button = e.target.closest("button");
   if (!button) return;
   view = button.dataset.view;
   [...$("tabs").children].forEach((b) => b.classList.toggle("active", b === button));
-  heading();
+  $("heading").textContent = view === "all" ? "အားလုံး" : button.textContent.replace(/^\S+\s/, "");
   render();
 };
 ["search", "genre", "year", "sort"].forEach((id) => ($(id).oninput = render));
@@ -175,12 +165,11 @@ onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (sna
   featured = (starred.length ? starred : movies).slice(0, 5);
   fill($("genre"), [...new Set(movies.flatMap((m) => m.genres || []))].sort());
   fill($("year"), [...new Set(movies.map((m) => m.year).filter(Boolean))].sort().reverse());
-  loaded = true;
   render();
   const target = movies.find((m) => m.id === new URLSearchParams(location.search).get("movie"));
   if (target && !openedFromUrl) open(target);
   openedFromUrl = true;
-}, () => { $("status").textContent = t("loadFail"); });
+}, () => { $("status").textContent = "Data ဖတ်မရပါ။ config.js နဲ့ Firestore rules ကို စစ်ပါ။"; });
 
 onSnapshot(doc(db, "settings", "site"), (snap) => {
   const site = snap.data() || {};
@@ -201,25 +190,23 @@ $("contactForm").onsubmit = async (e) => {
   try {
     await addDoc(collection(db, "messages"), { name: $("cName").value.trim(), text: $("cText").value.trim(), createdAt: serverTimestamp() });
     $("contactForm").reset();
-    toast(t("sent"));
-  } catch { toast(t("sendFail")); }
+    toast("ပို့ပြီးပါပြီ ✅");
+  } catch { toast("ပို့မရပါ"); }
 };
 
 $("notifyBtn").onclick = async () => {
   try {
-    if (!(await isSupported())) return toast(t("noNotify"));
-    if ((await Notification.requestPermission()) !== "granted") return toast(t("denied"));
+    if (!(await isSupported())) return toast("ဒီ browser မှာ notification မရပါ");
+    if ((await Notification.requestPermission()) !== "granted") return toast("ခွင့်မပြုထားပါ");
     const serviceWorkerRegistration = await navigator.serviceWorker.register("firebase-messaging-sw.js");
     await navigator.serviceWorker.ready;
     const messaging = getMessaging(app);
     const token = await getToken(messaging, { vapidKey: self.VAPID_KEY, serviceWorkerRegistration });
     await setDoc(doc(db, "tokens", token), { createdAt: serverTimestamp() });
     onMessage(messaging, (p) => toast(`${p.data.title} - ${p.data.body}`));
-    toast(t("notifyOn"));
+    toast("အသိပေးချက် ဖွင့်ပြီးပါပြီ ✅");
   } catch (e) {
     console.error(e);
-    toast(t("failed") + e.message);
+    toast("မအောင်မြင်ပါ: " + e.message);
   }
 };
-
-language();

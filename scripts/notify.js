@@ -29,7 +29,7 @@ async function send(tokens, data) {
     if (m.published === false) continue;
     const poster = m.posterPath || "";
     await send(tokens, {
-      title: "🎬 Newly added",
+      title: "🎬 အသစ်တင်ထားပါသည်",
       body: m.title,
       icon: poster.startsWith("/") ? "https://image.tmdb.org/t/p/w185" + poster : poster,
       url: `${site}?movie=${movie.id}`

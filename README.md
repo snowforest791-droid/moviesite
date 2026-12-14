@@ -11,3 +11,11 @@
 - စာရင်း: ရှာ / ပြင် / ဖျက်
 - ကြေညာ/ကြော်ငြာ: ကြေညာချက်၊ ကြော်ငြာ၊ notification စာ
 - Inbox: visitor များ ပို့သောစာ
+
+## Premium UI update
+- Redesigned cinematic dark theme with responsive mobile layout, motion effects, glass-style surfaces and updated cards.
+- Admin Control Center with animated overview cards and improved content editor/library layouts.
+- Admin library filters: search, genre, release year and content type.
+- Website name is editable from Admin > ကြေညာ/ကြော်ငြာ > Website အမည်; blank value falls back to Movie Zone.
+- Public catalog keeps genre and year filters.
+- Existing Firebase collections, authentication, KeepFast embed links, direct HTTPS links and iframe HTML parsing are retained.
