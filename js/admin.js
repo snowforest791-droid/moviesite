@@ -58,6 +58,8 @@ function start() {
     $("sAnnounce").value = s.announcement || "";
     $("sAdText").value = s.adText || "";
     $("sAdLink").value = s.adLink || "";
+    $("sTheme").value = s.theme || "midnight";
+    $("sChristmas").checked = s.christmasMode === true;
     const player = (await getDoc(doc(db, "settings", "player"))).data() || {};
     playerDefaults = player;
     $("kfColor").value = player.color || "ff3d00";
@@ -396,8 +398,9 @@ $("siteForm").onsubmit = (e) => {
   e.preventDefault();
   run(() => setDoc(doc(db, "settings", "site"), {
     siteName: $("sName").value.trim() || "Flickverse", announcement: $("sAnnounce").value.trim(),
-    adText: $("sAdText").value.trim(), adLink: $("sAdLink").value.trim()
-  }), "သိမ်းပြီးပါပြီ ✅");
+    adText: $("sAdText").value.trim(), adLink: $("sAdLink").value.trim(),
+    theme: $("sTheme").value, christmasMode: $("sChristmas").checked
+  }), "Website appearance settings saved successfully.");
 };
 $("pushForm").onsubmit = (e) => {
   e.preventDefault();

@@ -15,7 +15,7 @@ export function el(tag, props = {}, ...children) {
 
 export function card(m, onClick) {
   return el("button", { type: "button", className: "card", onclick: onClick },
-    el("img", { src: image(m.posterPath, "w500"), alt: m.title, loading: "lazy", decoding: "async" }),
+    el("img", { src: image(m.posterPath, "w342"), alt: m.title, loading: "lazy", decoding: "async" }),
     el("span", { className: "badge", textContent: typeName(m) }),
     el("strong", { textContent: m.title }),
     el("small", { textContent: `${m.year || "-"} • ⭐ ${Number(m.rating || 0).toFixed(1)}` }));

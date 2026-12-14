@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="my">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -99,6 +99,12 @@
         <label>ကြေညာချက် (အလွတ်ထားရင် မပြ)<textarea id="sAnnounce" rows="2"></textarea></label>
         <label>ကြော်ငြာစာ<input id="sAdText"></label>
         <label>ကြော်ငြာ link<input id="sAdLink" type="url" placeholder="https://..."></label>
+        <h3>Appearance & Seasonal Experience</h3>
+        <div class="two">
+          <label>Website Theme<select id="sTheme"><option value="midnight">Midnight Cinema</option><option value="light">Light Studio</option><option value="ocean">Ocean Blue</option><option value="emerald">Emerald Night</option><option value="burgundy">Burgundy Premiere</option></select></label>
+          <label class="toggle-label"><input type="checkbox" id="sChristmas"> Enable Christmas mode (snow &amp; trees)</label>
+        </div>
+        <p class="muted">Christmas decorations are shown on the public website only. Turn them off anytime from this panel.</p>
         <button class="primary">သိမ်းမည်</button>
       </form>
       <form id="pushForm">
@@ -146,6 +152,6 @@
   </div>
 </main>
 <script src="config.js"></script>
-<script type="module" src="js/admin.js?v=5"></script>
+<script type="module" src="js/admin.js?v=6"></script>
 </body>
 </html>

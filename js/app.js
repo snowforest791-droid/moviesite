@@ -63,18 +63,19 @@ function drawContinue() {
   }
   $("continueSection").hidden = !rows.length;
   $("continueGrid").replaceChildren(...rows.slice(0, 12).map(({m,watched,duration,season,episode}) => {
-    const b = card(m, () => {
+    const b = el("button", { type: "button", className: "continue-card", onclick: () => {
       open(m);
       const link = season && episode
         ? `https://keepfast.st/embed/tv/${m.tmdbId}/${season}/${episode}`
         : (m.links || []).find(l => /keepfast\.st/i.test(l.url))?.url;
       if (link) playSource(duration > 0 ? withTime(link, watched) : link, "KeepFast", m);
-    });
+    }}, el("img", { src: image(m.posterPath, "w185"), alt: m.title, loading: "lazy", decoding: "async" }),
+    el("span", { className: "continue-info" }, el("strong", { textContent: m.title }), el("small", { textContent: season && episode ? `Season ${season} · Episode ${episode}` : "Continue watching" })));
     if (duration > 0) {
       const bar = el("div", { className: "progress-track" }, el("span", { style: `width:${Math.max(0,Math.min(100,watched/duration*100))}%` }));
       b.append(bar);
     } else if (season && episode) {
-      b.append(el("small", { className: "progress-label", textContent: `ဆက်ကြည့်ရန် • S${season} E${episode}` }));
+      b.append(el("small", { className: "progress-label", textContent: `Continue • S${season} E${episode}` }));
     }
     return b;
   }));
@@ -93,8 +94,8 @@ function onKeepFastMessage(event) {
 window.addEventListener("message", onKeepFastMessage);
 function playSource(url, label = "Player", media = current) {
   let safeUrl;
-  try { safeUrl = new URL(url, location.href); } catch { return toast("Video link မမှန်ပါ"); }
-  if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("ဒီ Link ကို ဖွင့်လို့မရပါ");
+  try { safeUrl = new URL(url, location.href); } catch { return toast("This video link is invalid."); }
+  if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("This link cannot be opened.");
   const directVideo = /\.(mp4|webm|ogg)(?:$|[?#])/i.test(safeUrl.href);
   const finalUrl = directVideo ? safeUrl.href : keepFastOptions(safeUrl.href);
   const frame = directVideo
@@ -148,14 +149,14 @@ function render() {
   if ($("sort").value === "rating") found.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   if ($("sort").value === "name") found.sort((a, b) => a.title.localeCompare(b.title));
   $("grid").replaceChildren(...found.map((m) => card(m, () => open(m))));
-  $("count").textContent = `${found.length} ကား`;
-  $("status").textContent = found.length ? "" : "ဇာတ်ကား မရှိသေးပါ";
+  $("count").textContent = `${found.length} titles`;
+  $("status").textContent = found.length ? "" : "No titles found. Try another search or filter.";
   drawHero();
 }
 
 function savedButtons() {
-  $("dList").textContent = saved.list.includes(current.id) ? "♥ My List ထဲရှိ" : "♡ My List";
-  $("dLater").textContent = saved.later.includes(current.id) ? "✓ Watch Later ထဲရှိ" : "🕒 Watch Later";
+  $("dList").textContent = saved.list.includes(current.id) ? "♥ Saved to My List" : "♡ Add to My List";
+  $("dLater").textContent = saved.later.includes(current.id) ? "✓ In Watch Later" : "🕒 Watch Later";
 }
 
 function toggle(name) {
@@ -178,16 +179,16 @@ function open(m) {
   $("dReview").hidden = !m.review;
   const movieLinks = linkList(m.links);
   if (m.subtitleUrl && /^https:\/\//i.test(m.subtitleUrl)) {
-    movieLinks.push(el("a", { href: m.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "CC English Subtitle — OpenSubtitles မှာဖွင့်ရန်" }));
+    movieLinks.push(el("a", { href: m.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "Find English subtitles on OpenSubtitles" }));
   }
-  $("dLinks").replaceChildren(...(movieLinks.length ? movieLinks : [el("p", { className: "muted", textContent: "ကြည့်ရန် Server မရှိသေးပါ" })]));
+  $("dLinks").replaceChildren(...(movieLinks.length ? movieLinks : [el("p", { className: "muted", textContent: "No streaming sources available yet." })]));
   $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => {
     const sources = linkList(ep.links);
     return el("details", {},
-      el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}` }),
+      el("summary", { textContent: `Season ${ep.season} · Episode ${ep.number} — ${ep.name}` }),
       el("div", { className: "links" },
-        ...(sources.length ? sources : [el("p", { className: "muted", textContent: "ဒီ Episode အတွက် Link မရှိသေးပါ" })]),
-        ...(ep.subtitleUrl && /^https:\/\//i.test(ep.subtitleUrl) ? [el("a", { href: ep.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "CC English Subtitle — OpenSubtitles မှာဖွင့်ရန်" })] : [])));
+        ...(sources.length ? sources : [el("p", { className: "muted", textContent: "No streaming links available for this episode." })]),
+        ...(ep.subtitleUrl && /^https:\/\//i.test(ep.subtitleUrl) ? [el("a", { href: ep.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "Find English subtitles on OpenSubtitles" })] : [])));
   }));
   const similar = movies.filter((x) => x.id !== m.id && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
   $("simHead").hidden = !similar.length;
@@ -213,7 +214,7 @@ $("dLater").onclick = () => toggle("later");
 $("dShare").onclick = async () => {
   try {
     if (navigator.share) await navigator.share({ title: current.title, url: location.href });
-    else { await navigator.clipboard.writeText(location.href); toast("Link ကူးပြီးပါပြီ"); }
+    else { await navigator.clipboard.writeText(location.href); toast("Link copied."); }
   } catch {}
 };
 $("closeBtn").onclick = () => $("detail").close();
@@ -224,25 +225,49 @@ $("tabs").onclick = (e) => {
   if (!button) return;
   view = button.dataset.view;
   [...$("tabs").children].forEach((b) => b.classList.toggle("active", b === button));
-  $("heading").textContent = view === "all" ? "အားလုံး" : button.textContent.replace(/^\S+\s/, "");
+  $("heading").textContent = view === "all" ? "Discover" : button.textContent.replace(/^\S+\s/, "");
   render();
 };
-["search", "genre", "year", "sort"].forEach((id) => ($(id).oninput = render));
+let searchTimer;
+$("search").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(render, 160); };
+["genre", "year", "sort"].forEach((id) => ($(id).onchange = render));
 $("prev").onclick = () => { slide--; drawHero(); };
 $("next").onclick = () => { slide++; drawHero(); };
 setInterval(() => {
   if (!document.hidden && !$("detail").open && !$("hero").matches(":hover")) { slide++; drawHero(); }
 }, 7000);
 
-document.documentElement.dataset.theme = load("mz_theme", "dark");
+function applyTheme(theme) {
+  const allowed = ["midnight", "light", "ocean", "emerald", "burgundy"];
+  document.documentElement.dataset.theme = allowed.includes(theme) ? theme : "midnight";
+}
+applyTheme(load("mz_theme", "midnight"));
 $("themeBtn").onclick = () => {
-  const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-  document.documentElement.dataset.theme = theme;
-  save("mz_theme", theme);
+  const themes = ["midnight", "light", "ocean", "emerald", "burgundy"];
+  const currentTheme = document.documentElement.dataset.theme || "midnight";
+  const next = themes[(themes.indexOf(currentTheme) + 1) % themes.length];
+  applyTheme(next); save("mz_theme", next);
+  toast(`Theme: ${next}`);
 };
+function setChristmasMode(enabled) {
+  const decor = $("seasonalDecor");
+  decor.hidden = !enabled;
+  const layer = $("snowLayer");
+  layer.replaceChildren();
+  if (!enabled) return;
+  const flakes = Array.from({ length: 28 }, (_, i) => {
+    const f = el("span", { className: "snowflake", textContent: i % 4 === 0 ? "❄" : "·" });
+    f.style.left = `${(i * 37) % 100}%`;
+    f.style.animationDelay = `${-(i % 13)}s`;
+    f.style.animationDuration = `${10 + (i % 9)}s`;
+    f.style.opacity = String(.35 + (i % 5) * .12);
+    return f;
+  });
+  layer.append(...flakes);
+}
 
 onSnapshot(doc(db, "settings", "player"), (snap) => { playerSettings = snap.data() || {}; }, () => {});
-$("clearProgress").onclick = () => { if (confirm("Continue Watching history ကို ရှင်းမှာ သေချာပါသလား?")) { progressMap = {}; save("mz_progress", progressMap); drawContinue(); } };
+$("clearProgress").onclick = () => { if (confirm("Clear your Continue Watching history?")) { progressMap = {}; save("mz_progress", progressMap); drawContinue(); } };
 
 onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (snap) => {
   movies = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -256,11 +281,13 @@ onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (sna
   const target = movies.find((m) => m.id === new URLSearchParams(location.search).get("movie"));
   if (target && !openedFromUrl) open(target);
   openedFromUrl = true;
-}, () => { $("status").textContent = "Data ဖတ်မရပါ။ config.js နဲ့ Firestore rules ကို စစ်ပါ။"; });
+}, () => { $("status").textContent = "Unable to load the library. Check Firebase configuration and Firestore rules."; });
 
 onSnapshot(doc(db, "settings", "site"), (snap) => {
   const site = snap.data() || {};
   const name = (!site.siteName || site.siteName === "Movie Zone") ? "Flickverse" : site.siteName;
+  applyTheme(site.theme || load("mz_theme", "midnight"));
+  setChristmasMode(site.christmasMode === true);
   document.title = name;
   document.querySelector(".brand b").firstChild.textContent = name;
   $("footName").textContent = name;
@@ -277,23 +304,23 @@ $("contactForm").onsubmit = async (e) => {
   try {
     await addDoc(collection(db, "messages"), { name: $("cName").value.trim(), text: $("cText").value.trim(), createdAt: serverTimestamp() });
     $("contactForm").reset();
-    toast("ပို့ပြီးပါပြီ ✅");
-  } catch { toast("ပို့မရပါ"); }
+    toast("Message sent.");
+  } catch { toast("Could not send your message."); }
 };
 
 $("notifyBtn").onclick = async () => {
   try {
-    if (!(await isSupported())) return toast("ဒီ browser မှာ notification မရပါ");
-    if ((await Notification.requestPermission()) !== "granted") return toast("ခွင့်မပြုထားပါ");
+    if (!(await isSupported())) return toast("Notifications are not supported in this browser.");
+    if ((await Notification.requestPermission()) !== "granted") return toast("Notification permission was not granted.");
     const serviceWorkerRegistration = await navigator.serviceWorker.register("firebase-messaging-sw.js");
     await navigator.serviceWorker.ready;
     const messaging = getMessaging(app);
     const token = await getToken(messaging, { vapidKey: self.VAPID_KEY, serviceWorkerRegistration });
     await setDoc(doc(db, "tokens", token), { createdAt: serverTimestamp() });
     onMessage(messaging, (p) => toast(`${p.data.title} - ${p.data.body}`));
-    toast("အသိပေးချက် ဖွင့်ပြီးပါပြီ ✅");
+    toast("Notifications enabled.");
   } catch (e) {
     console.error(e);
-    toast("မအောင်မြင်ပါ: " + e.message);
+    toast("Could not enable notifications: " + e.message);
   }
 };

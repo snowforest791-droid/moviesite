@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="my">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,16 +9,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>Flickverse</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="./"><i>▶</i><b>Flickverse<small>MOVIES &amp; SERIES</small></b></a>
-    <input id="search" type="search" placeholder="ရုပ်ရှင်၊ ဇာတ်လမ်းတွဲ ရှာပါ...">
+    <input id="search" type="search" placeholder="Search movies and series..." aria-label="Search movies and series">
     <div class="actions">
-      <button id="themeBtn" class="icon" title="အလင်း/အမှောင်">◐</button>
-      <button id="notifyBtn" class="icon" title="အသိပေးချက် ဖွင့်ရန်">🔔</button>
+      <button id="themeBtn" class="icon" title="Change appearance" aria-label="Change appearance">◐</button>
+      <button id="notifyBtn" class="icon" title="Enable notifications" aria-label="Enable notifications">🔔</button>
     </div>
   </div>
   <nav class="wrap tabs" id="tabs">
@@ -30,6 +30,7 @@
   </nav>
 </header>
 <main class="wrap">
+  <div id="seasonalDecor" class="seasonal-decor" hidden aria-hidden="true"><span class="tree tree-one">🎄</span><span class="tree tree-two">🎄</span><span class="tree tree-three">🎄</span><div id="snowLayer"></div></div>
   <p id="announce" class="notice" hidden></p>
   <a id="ad" class="notice ad" target="_blank" rel="noopener noreferrer sponsored" hidden></a>
   <section id="hero" class="hero" hidden>
@@ -40,7 +41,7 @@
         <p id="heroMeta" class="meta"></p>
         <h1 id="heroTitle"></h1>
         <p id="heroText" class="clamp"></p>
-        <button id="heroOpen" class="primary">▶ အသေးစိတ်ကြည့်ရန်</button>
+        <button id="heroOpen" class="primary">▶ View details</button>
       </div>
       <div class="hero-bottom">
         <div id="pips" class="pips"></div>
@@ -49,20 +50,20 @@
     </div>
   </section>
   <section id="continueSection" class="continue-section" hidden>
-    <div class="heading"><h2>ဆက်လက်ကြည့်ရှုရန်</h2><button id="clearProgress" class="ghost">History ရှင်းမည်</button></div>
+    <div class="heading"><h2>Continue Watching</h2><button id="clearProgress" class="ghost">Clear history</button></div>
     <div id="continueGrid" class="grid small"></div>
   </section>
   <div class="filters">
-    <select id="genre"><option value="">အမျိုးအစား အားလုံး</option></select>
-    <select id="year"><option value="">ခုနှစ် အားလုံး</option></select>
+    <select id="genre"><option value="">All genres</option></select>
+    <select id="year"><option value="">All years</option></select>
     <select id="sort">
-      <option value="new">အသစ်ဆုံး</option>
-      <option value="rating">Rating အမြင့်</option>
-      <option value="name">အမည် A-Z</option>
+      <option value="new">Newest</option>
+      <option value="rating">Top rated</option>
+      <option value="name">Name A–Z</option>
     </select>
   </div>
-  <div class="heading"><h2 id="heading">အားလုံး</h2><span id="count" class="muted"></span></div>
-  <p id="status">ခဏစောင့်ပါ...</p>
+  <div class="heading"><h2 id="heading">Discover</h2><span id="count" class="muted"></span></div>
+  <p id="status">Loading your library…</p>
   <section id="grid" class="grid"></section>
 </main>
 <dialog id="detail">
@@ -75,30 +76,30 @@
       <button id="dTrailer" class="primary">▶ Trailer</button>
       <button id="dList" class="ghost"></button>
       <button id="dLater" class="ghost"></button>
-      <button id="dShare" class="ghost">↗ မျှဝေ</button>
+      <button id="dShare" class="ghost">↗ Share</button>
     </div>
     <p id="dOverview"></p>
     <p id="dReview" class="notice" hidden></p>
     <div id="dLinks" class="links"></div>
     <div id="dEpisodes"></div>
-    <h3 id="simHead">ဆင်တူ ဇာတ်ကားများ</h3>
+    <h3 id="simHead">You May Also Like</h3>
     <div id="similar" class="grid small"></div>
   </div>
 </dialog>
 <div id="toast" hidden></div>
 <footer>
   <details class="contact">
-    <summary>✉️ ဆက်သွယ်ရန် / ဇာတ်ကားတောင်းဆိုရန်</summary>
+    <summary>✉️ Contact / Request a title</summary>
     <form id="contactForm">
-      <input id="cName" placeholder="အမည်" required maxlength="60">
-      <textarea id="cText" placeholder="ပြောချင်တာ ရေးပါ" required maxlength="1000" rows="3"></textarea>
-      <button class="primary">ပို့မည်</button>
+      <input id="cName" placeholder="Your name" required maxlength="60">
+      <textarea id="cText" placeholder="Your message" required maxlength="1000" rows="3"></textarea>
+      <button class="primary">Send</button>
     </form>
   </details>
   <b id="footName">Flickverse</b><br>
   This product uses the TMDB API but is not endorsed or certified by TMDB.
 </footer>
 <script src="config.js"></script>
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>
