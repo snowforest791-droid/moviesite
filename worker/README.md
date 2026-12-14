@@ -22,7 +22,7 @@ This Worker uploads admin poster files to the existing Cloudflare R2 bucket `fli
    npx wrangler secret put ADMIN_UID
    ```
 
-4. When prompted for `ADMIN_UID`, paste the UID of the existing admin user from Firebase Console → Authentication → Users. Do not use the admin email.
+4. When prompted for `ADMIN_UID`, paste this verified Admin UID when prompted: `STipe4fGtdOeRv4aRPwp6C6DKKy1`. Do not use the admin email. Keep it out of frontend JavaScript and source-control secrets.
 5. Deploy:
 
    ```powershell
