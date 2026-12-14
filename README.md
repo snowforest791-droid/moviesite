@@ -13,7 +13,7 @@ Static Firebase + Firestore + GitHub Pages streaming catalog.
 1. Upload the contents of this folder to the existing GitHub repository and commit.
 2. Keep the existing `config.js` Firebase configuration and `CNAME` unchanged.
 3. In Firebase Authentication, ensure the existing admin email/password account remains enabled.
-4. Keep Firestore rules configured with the real admin UID in place of `YOUR_ADMIN_UID`.
+4. Keep the existing Firestore Admin UID rule unchanged; do not publish rules with a placeholder or replace it with an email address.
 5. Admin > Settings > KeepFast Player Defaults can be used to configure the default player options.
 6. Admin > KeepFast API can import latest titles as drafts. Review them in Content Library before publishing.
 
@@ -26,4 +26,16 @@ Static Firebase + Firestore + GitHub Pages streaming catalog.
 
 ## Cloudflare R2 poster uploads
 
-The `worker/` folder contains an authenticated Cloudflare Worker for uploading poster fallback images to the existing `flickverseposter` R2 bucket. Follow `worker/README.md` to deploy it. After deployment, set `self.R2_UPLOAD_ENDPOINT` in `config.js` to the exact Worker URL. The Worker requires the existing Firebase Admin UID as the `ADMIN_UID` secret. No R2 credentials belong in frontend code.
+The `worker/` folder contains an authenticated Cloudflare Worker for uploading poster fallback images and subtitle files to the existing `flickverseposter` R2 bucket. Follow `worker/README.md` to attach the custom domain `upload.flickverseanimation.online`. `config.js` is configured to use that endpoint. The Worker requires the existing Firebase Admin UID as the `ADMIN_UID` secret. No R2 credentials belong in frontend code.
+
+## Admin subtitle uploads
+
+Admin can upload SRT, VTT, ASS, or SSA subtitle files to the existing R2 bucket. The returned URL is saved in the movie or episode subtitle URL field when the content is saved. VTT subtitles can be selected by the native player for direct MP4/WebM/OGG sources; embedded players remain controlled by their provider.
+
+## Data safety
+
+Movie and settings saves use Firestore merge writes so fields added by other parts of the existing site are not discarded when an Admin edits a title or settings document.
+
+## GitHub notification setup
+
+The included `.github/workflows/notify.yml` runs every 15 minutes or manually. Configure repository secret `FIREBASE_SERVICE_ACCOUNT` with the Firebase service-account JSON and repository variable `SITE_URL` with `https://flickverseanimation.online/`. The Admin notification form only queues messages; the workflow sends them.

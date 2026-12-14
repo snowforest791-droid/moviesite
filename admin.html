@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -66,8 +66,11 @@
         <p id="r2UploadStatus" class="muted" aria-live="polite">R2 upload Worker ကို configure လုပ်ပြီးမှ အသုံးပြုနိုင်ပါမည်။</p>
         <label>Backdrop<input id="fBackdrop"></label>
         <label>Trailer (YouTube link သို့ ID - အလိုလိုဝင်ပါသည်)<input id="fTrailer"></label>
-        <label>OpenSubtitles English URL (အလိုအလျောက်ဖြည့်ပေးမည်)<input id="fSubtitleUrl" type="url" placeholder="OpenSubtitles ရှာဖွေရန် URL"></label>
-        <p class="muted">ဒီ URL က OpenSubtitles ရဲ့ English subtitle ရှာဖွေမှုစာမျက်နှာကို ဖွင့်ပေးပါမယ်။ Subtitle ဖိုင်ကို အလိုအလျောက်ဒေါင်းလုဒ်လုပ်တာ မဟုတ်ပါ။</p>
+        <label>English Subtitle URL<input id="fSubtitleUrl" type="url" placeholder="Subtitle ဖိုင် URL သို့ OpenSubtitles ရှာဖွေရေး URL"></label>
+        <label>Subtitle ဖိုင်တင်ရန် (.srt / .vtt / .ass / .ssa)<input id="fSubtitleFile" type="file" accept=".srt,.vtt,.ass,.ssa,text/plain,text/vtt"></label>
+        <button type="button" id="uploadSubtitleBtn" class="ghost">☁️ Upload Subtitle to R2</button>
+        <p id="subtitleUploadStatus" class="muted" aria-live="polite">Subtitle ဖိုင်ကို R2 သို့တင်ပြီး URL ကို အလိုအလျောက်ဖြည့်နိုင်ပါသည်။</p>
+        <p class="muted">OpenSubtitles URL ကိုလည်း ကိုယ်တိုင်ထည့်နိုင်ပါတယ်။ Search URL သည် subtitle ဖိုင်ကို အလိုအလျောက်ဒေါင်းလုဒ်လုပ်ပေးခြင်း မဟုတ်ပါ။</p>
         <h3>Streaming Servers</h3>
         <p class="muted">TMDB မှ ရွေးထားပါက KeepFast Player Link ကို အလိုအလျောက် ထည့်ပေးပါမည်။ HTTPS URL သို့ iframe HTML code ကိုလည်း ထည့်နိုင်ပါသည်။</p>
         <div id="linkRows"></div>
@@ -146,6 +149,12 @@
         <button class="primary">Player Settings သိမ်းမည်</button>
         <p class="muted">ဤ Setting များသည် KeepFast iframe URL တွင် Parameter အဖြစ် ထည့်ပေးပါမည်။ KeepFast က လက်ခံသည့် option များသာ အကျိုးသက်ရောက်ပါမည်။</p>
       </form>
+      <form id="integrationForm">
+        <h2>Cloudflare R2 Connection</h2>
+        <p class="muted">Poster / Subtitle upload Worker ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</p>
+        <button type="button" class="ghost" id="workerHealthBtn">R2 Worker စစ်ဆေးမည်</button>
+        <p id="workerHealthStatus" class="muted" aria-live="polite">မစစ်ဆေးရသေးပါ။</p>
+      </form>
       <form id="keyForm">
         <h2>TMDB</h2>
         <input id="tmdbKey" type="password" placeholder="API Key သို့ Read Access Token" autocomplete="off">
@@ -155,7 +164,7 @@
     </section>
   </div>
 </main>
-<script src="config.js?v=7"></script>
-<script type="module" src="js/admin.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script type="module" src="js/admin.js?v=8"></script>
 </body>
 </html>

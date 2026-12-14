@@ -218,12 +218,38 @@ function drawEpisodes() {
     const sync = () => { ep.links = readLinks(links); };
     links.oninput = sync;
     links.onclick = () => queueMicrotask(sync);
-    return el("details", {},
+    const subtitleInput = el("input", {
+      type: "url", placeholder: "Subtitle URL သို့ OpenSubtitles Search URL",
+      value: ep.subtitleUrl || openSubtitlesSearchUrl(editing?.title || $("fTitle").value, $("fYear").value, ep.season, ep.number),
+      oninput: (e) => { ep.subtitleUrl = e.target.value.trim(); }
+    });
+    const fileInput = el("input", { type: "file", accept: ".srt,.vtt,.ass,.ssa,text/plain,text/vtt" });
+    const uploadStatus = el("p", { className: "muted", textContent: "Subtitle ဖိုင် မတင်ရသေးပါ။" });
+    const uploadButton = el("button", { type: "button", className: "ghost", textContent: "☁️ Episode Subtitle တင်မည်" });
+    const details = el("details", {},
       el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}${ep.links?.length ? " ✅" : ""}` }),
       links,
-      el("label", { textContent: "OpenSubtitles English URL" }, el("input", { type: "url", placeholder: "အလိုအလျောက်ထည့်ထားသော Subtitle Search URL", value: ep.subtitleUrl || openSubtitlesSearchUrl(editing?.title || $("fTitle").value, $("fYear").value, ep.season, ep.number), oninput: (e) => { ep.subtitleUrl = e.target.value.trim(); } })),
+      el("label", { textContent: "Episode Subtitle URL" }, subtitleInput),
+      el("div", { className: "subtitle-upload" }, fileInput, uploadButton, uploadStatus),
       el("button", { type: "button", className: "ghost", textContent: "+ Link", onclick: () => links.append(linkRow()) }),
-      el("button", { type: "button", className: "ghost", textContent: "Episode ဖျက်", onclick: () => { episodes.splice(episodes.indexOf(ep), 1); drawEpisodes(); } }));
+      el("button", { type: "button", className: "ghost", textContent: "Episode ဖျက်", onclick: () => { episodes.splice(episodes.indexOf(ep), 1); drawEpisodes(); } })
+    );
+    uploadButton.onclick = async () => {
+      uploadButton.disabled = true;
+      uploadStatus.textContent = "Subtitle တင်နေပါသည်...";
+      try {
+        const url = await uploadSubtitleFile(fileInput.files?.[0]);
+        ep.subtitleUrl = url;
+        subtitleInput.value = url;
+        fileInput.value = "";
+        uploadStatus.textContent = "Upload အောင်မြင်ပါပြီ။ Movie ကို Save လုပ်ပါ။";
+      } catch (error) {
+        uploadStatus.textContent = "Upload မအောင်မြင်ပါ: " + error.message;
+      } finally {
+        uploadButton.disabled = false;
+      }
+    };
+    return details;
   }));
 }
 function addEpisodes(list) {
@@ -267,6 +293,8 @@ function fillForm(m, id) {
   episodes = structuredClone(m.episodes || []);
   drawEpisodes();
   $("fPosterFile").value = "";
+  $("fSubtitleFile").value = "";
+  $("subtitleUploadStatus").textContent = "Subtitle ဖိုင်ကို R2 သို့တင်ပြီး URL ကို အလိုအလျောက်ဖြည့်နိုင်ပါသည်။";
   $("r2UploadStatus").textContent = "Poster fallback URL ကို လိုအပ်ပါက R2 သို့ အသစ်တင်နိုင်ပါသည်။";
   syncType();
 }
@@ -331,6 +359,55 @@ $("uploadPosterBtn").onclick = async () => {
   }
 };
 
+async function uploadSubtitleFile(file) {
+  if (!file) throw new Error("Subtitle ဖိုင်ကို အရင်ရွေးပါ");
+  if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error("Subtitle ဖိုင်သည် 5 MB အောက် ဖြစ်ရပါမည်");
+  if (!/\.(srt|vtt|ass|ssa)$/i.test(file.name)) throw new Error(".srt, .vtt, .ass, .ssa ဖိုင်များသာ တင်နိုင်ပါသည်");
+  const endpoint = String(self.R2_UPLOAD_ENDPOINT || "").trim().replace(/\/+$/, "");
+  if (!endpoint) throw new Error("R2_UPLOAD_ENDPOINT ကို config.js မှာ သတ်မှတ်ပါ");
+  if (!auth.currentUser) throw new Error("Admin account နဲ့ ပြန်ဝင်ပါ");
+  const token = await auth.currentUser.getIdToken();
+  const body = new FormData();
+  body.set("file", file, file.name);
+  const response = await fetch(`${endpoint}/upload-subtitle`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}` }, body
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success || !result.url) throw new Error(result.error || `Subtitle upload မအောင်မြင်ပါ (${response.status})`);
+  return result.url;
+}
+
+$("uploadSubtitleBtn").onclick = async () => {
+  const button = $("uploadSubtitleBtn");
+  button.disabled = true;
+  $("subtitleUploadStatus").textContent = "Subtitle တင်နေပါသည်...";
+  try {
+    const url = await uploadSubtitleFile($("fSubtitleFile").files?.[0]);
+    $("fSubtitleUrl").value = url;
+    $("fSubtitleFile").value = "";
+    $("subtitleUploadStatus").textContent = "Upload အောင်မြင်ပါပြီ။ Movie ကို Save လုပ်ပါ။";
+  } catch (error) {
+    $("subtitleUploadStatus").textContent = "Upload မအောင်မြင်ပါ: " + error.message;
+  } finally { button.disabled = false; }
+};
+
+$("workerHealthBtn").onclick = async () => {
+  const button = $("workerHealthBtn");
+  const status = $("workerHealthStatus");
+  const endpoint = String(self.R2_UPLOAD_ENDPOINT || "").trim().replace(/\/+$/, "");
+  if (!endpoint) { status.textContent = "config.js ထဲမှာ R2_UPLOAD_ENDPOINT မသတ်မှတ်ရသေးပါ။"; return; }
+  button.disabled = true;
+  status.textContent = "Worker ကို စစ်ဆေးနေပါသည်...";
+  try {
+    const response = await fetch(`${endpoint}/health`, { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.error || `HTTP ${response.status}`);
+    status.textContent = result.bucketBound ? "ချိတ်ဆက်မှု အောင်မြင်ပါပြီ — R2 Bucket Ready ✅" : "Worker တုံ့ပြန်ပါတယ်၊ ဒါပေမဲ့ R2 Bucket binding မတွေ့ပါ။";
+  } catch (error) {
+    status.textContent = "Worker ချိတ်ဆက်မရပါ: " + error.message;
+  } finally { button.disabled = false; }
+};
+
 $("movieForm").onsubmit = (e) => {
   e.preventDefault();
   const trailer = $("fTrailer").value.trim();
@@ -366,7 +443,7 @@ $("movieForm").onsubmit = (e) => {
       notifyPending: published && $("fNotify").checked,
       createdAt: editing.createdAt || serverTimestamp(),
       updatedAt: serverTimestamp()
-    });
+    }, { merge: true });
     reset();
   }, "သိမ်းပြီးပါပြီ ✅");
 };
@@ -446,7 +523,7 @@ $("siteForm").onsubmit = (e) => {
     siteName: $("sName").value.trim() || "Flickverse", announcement: $("sAnnounce").value.trim(),
     adText: $("sAdText").value.trim(), adLink: $("sAdLink").value.trim(),
     theme: $("sTheme").value, christmasMode: $("sChristmas").checked
-  }), "Website appearance settings saved successfully.");
+  }, { merge: true }), "Website appearance settings saved successfully.");
 };
 $("pushForm").onsubmit = (e) => {
   e.preventDefault();
@@ -457,5 +534,5 @@ $("pushForm").onsubmit = (e) => {
 };
 $("keyForm").onsubmit = (e) => {
   e.preventDefault();
-  run(() => setDoc(doc(db, "private", "tmdb"), { key: $("tmdbKey").value.trim() }), "သိမ်းပြီးပါပြီ ✅");
+  run(() => setDoc(doc(db, "private", "tmdb"), { key: $("tmdbKey").value.trim() }, { merge: true }), "သိမ်းပြီးပါပြီ ✅");
 };

@@ -53,3 +53,9 @@
 .toggle-label input{width:auto!important;accent-color:var(--accent)}
 @media(max-width:700px){.continue-section .grid.small{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.continue-card{padding:7px;gap:8px}.continue-card>img{width:40px;height:58px;flex-basis:40px}.seasonal-decor .tree-two{right:4px}.seasonal-decor .tree-one{left:3px}}
 @media(prefers-reduced-motion:reduce){.snowflake,.seasonal-decor .tree{animation:none!important}}
+
+/* Admin upload controls */
+.subtitle-upload{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px dashed var(--line);border-radius:12px;background:var(--panel)}
+.subtitle-upload input[type=file]{width:100%;min-width:0}
+.subtitle-upload p{margin:0;font-size:.82rem}
+#workerHealthStatus,#subtitleUploadStatus,#r2UploadStatus{overflow-wrap:anywhere}

@@ -15,8 +15,8 @@ let movies = [], featured = [], slide = 0, view = "all", current = null, openedF
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
-const linkList = (links) => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
-  .map((l) => el("button", { type: "button", className: "play-source", textContent: `▶ ${l.label}`, onclick: () => playSource(l.url, l.label, current) }));
+const linkList = (links, subtitleUrl = "") => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
+  .map((l) => el("button", { type: "button", className: "play-source", textContent: `▶ ${l.label}`, onclick: () => playSource(l.url, l.label, current, subtitleUrl) }));
 
 function keepFastOptions(url) {
   try {
@@ -92,7 +92,7 @@ function onKeepFastMessage(event) {
   }
 }
 window.addEventListener("message", onKeepFastMessage);
-function playSource(url, label = "Player", media = current) {
+function playSource(url, label = "Player", media = current, subtitleUrl = "") {
   let safeUrl;
   try { safeUrl = new URL(url, location.href); } catch { return toast("This video link is invalid."); }
   if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("This link cannot be opened.");
@@ -106,6 +106,9 @@ function playSource(url, label = "Player", media = current) {
         allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin",
         loading: "lazy"
       });
+  if (directVideo && /^https:\/\//i.test(subtitleUrl) && /\.vtt(?:$|[?#])/i.test(subtitleUrl)) {
+    frame.append(el("track", { kind: "subtitles", src: subtitleUrl, srclang: "en", label: "English", default: true }));
+  }
   activeFrame = frame;
   $("media").replaceChildren(frame);
   $("detail").scrollTop = 0;
@@ -177,18 +180,19 @@ function open(m) {
   $("dTrailer").hidden = !m.trailerKey;
   $("dReview").textContent = m.review || "";
   $("dReview").hidden = !m.review;
-  const movieLinks = linkList(m.links);
+  const movieLinks = linkList(m.links, m.subtitleUrl);
   if (m.subtitleUrl && /^https:\/\//i.test(m.subtitleUrl)) {
-    movieLinks.push(el("a", { href: m.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "Find English subtitles on OpenSubtitles" }));
+    const isOpenSubtitles = /opensubtitles\./i.test(m.subtitleUrl);
+    movieLinks.push(el("a", { href: m.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: isOpenSubtitles ? "Find English subtitles on OpenSubtitles" : "Open English subtitle file" }));
   }
   $("dLinks").replaceChildren(...(movieLinks.length ? movieLinks : [el("p", { className: "muted", textContent: "No streaming sources available yet." })]));
   $("dEpisodes").replaceChildren(...(m.episodes || []).map((ep) => {
-    const sources = linkList(ep.links);
+    const sources = linkList(ep.links, ep.subtitleUrl);
     return el("details", {},
       el("summary", { textContent: `Season ${ep.season} · Episode ${ep.number} — ${ep.name}` }),
       el("div", { className: "links" },
         ...(sources.length ? sources : [el("p", { className: "muted", textContent: "No streaming links available for this episode." })]),
-        ...(ep.subtitleUrl && /^https:\/\//i.test(ep.subtitleUrl) ? [el("a", { href: ep.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: "Find English subtitles on OpenSubtitles" })] : [])));
+        ...(ep.subtitleUrl && /^https:\/\//i.test(ep.subtitleUrl) ? [el("a", { href: ep.subtitleUrl, target: "_blank", rel: "noopener noreferrer", className: "subtitle-link", textContent: /opensubtitles\./i.test(ep.subtitleUrl) ? "Find English subtitles on OpenSubtitles" : "Open English subtitle file" })] : [])));
   }));
   const similar = movies.filter((x) => x.id !== m.id && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
   $("simHead").hidden = !similar.length;

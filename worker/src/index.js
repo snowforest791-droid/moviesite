@@ -1,11 +1,13 @@
 const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_POSTER_SIZE = 10 * 1024 * 1024;
+const MAX_SUBTITLE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Map([
   ["image/jpeg", "jpg"],
   ["image/png", "png"],
   ["image/webp", "webp"],
   ["image/avif", "avif"]
 ]);
+const ALLOWED_SUBTITLE_EXTENSIONS = new Set(["srt", "vtt", "ass", "ssa"]);
 
 let cachedKeys = new Map();
 let keysExpireAt = 0;
@@ -107,6 +109,20 @@ async function verifyAdminToken(request, env) {
   }
 }
 
+
+async function isValidUtf8Text(file) {
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function subtitleMimeType(extension) {
+  return extension === "vtt" ? "text/vtt; charset=utf-8" : "text/plain; charset=utf-8";
+}
+
 async function hasValidImageSignature(file, mimeType) {
   const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   if (mimeType === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -135,7 +151,9 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ success: true, service: "Flickverse R2 Upload Worker", bucketBound: !!env.POSTERS }, 200, headers);
     }
-    if (url.pathname !== "/upload" || request.method !== "POST") {
+    const isPosterUpload = url.pathname === "/upload";
+    const isSubtitleUpload = url.pathname === "/upload-subtitle";
+    if ((!isPosterUpload && !isSubtitleUpload) || request.method !== "POST") {
       return json({ success: false, error: "Not found" }, 404, headers);
     }
 
@@ -146,9 +164,11 @@ export default {
       return json({ success: false, error: "R2 bucket binding or image domain is not configured" }, 500, headers);
     }
 
+    const maxSize = isPosterUpload ? MAX_POSTER_SIZE : MAX_SUBTITLE_SIZE;
+    const fileLabel = isPosterUpload ? "Poster" : "Subtitle";
     const contentLength = Number(request.headers.get("Content-Length") || 0);
-    if (contentLength > MAX_FILE_SIZE + 64 * 1024) {
-      return json({ success: false, error: "Poster file must be 10 MB or smaller" }, 413, headers);
+    if (contentLength > maxSize + 64 * 1024) {
+      return json({ success: false, error: `${fileLabel} file is too large` }, 413, headers);
     }
 
     let form;
@@ -159,23 +179,40 @@ export default {
     }
     const file = form.get("file");
     if (!file || typeof file.arrayBuffer !== "function") {
-      return json({ success: false, error: "Poster file is required" }, 400, headers);
+      return json({ success: false, error: `${fileLabel} file is required` }, 400, headers);
     }
-    if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-      return json({ success: false, error: "Poster file must be between 1 byte and 10 MB" }, 413, headers);
-    }
-
-    const mimeType = String(file.type || "").toLowerCase();
-    const extension = ALLOWED_TYPES.get(mimeType);
-    if (!extension || !(await hasValidImageSignature(file, mimeType))) {
-      return json({ success: false, error: "Only valid JPEG, PNG, WebP, or AVIF images are accepted" }, 415, headers);
+    if (file.size <= 0 || file.size > maxSize) {
+      return json({ success: false, error: `${fileLabel} file size is not allowed` }, 413, headers);
     }
 
-    const key = `posters/${crypto.randomUUID()}.${extension}`;
+    let extension;
+    let contentType;
+    let folder;
+    if (isPosterUpload) {
+      const mimeType = String(file.type || "").toLowerCase();
+      extension = ALLOWED_TYPES.get(mimeType);
+      if (!extension || !(await hasValidImageSignature(file, mimeType))) {
+        return json({ success: false, error: "Only valid JPEG, PNG, WebP, or AVIF images are accepted" }, 415, headers);
+      }
+      contentType = mimeType;
+      folder = "posters";
+    } else {
+      extension = String(file.name || "").split(".").pop().toLowerCase();
+      if (!ALLOWED_SUBTITLE_EXTENSIONS.has(extension)) {
+        return json({ success: false, error: "Only SRT, VTT, ASS, or SSA subtitle files are accepted" }, 415, headers);
+      }
+      if (!(await isValidUtf8Text(file))) {
+        return json({ success: false, error: "Subtitle file must be valid UTF-8 text" }, 415, headers);
+      }
+      contentType = subtitleMimeType(extension);
+      folder = "subtitles";
+    }
+
+    const key = `${folder}/${crypto.randomUUID()}.${extension}`;
     try {
       await env.POSTERS.put(key, file.stream(), {
         httpMetadata: {
-          contentType: mimeType,
+          contentType,
           contentDisposition: "inline",
           cacheControl: "public, max-age=31536000, immutable"
         }
@@ -191,7 +228,7 @@ export default {
       key,
       url: `${base}/${key}`,
       size: file.size,
-      contentType: mimeType
+      contentType
     }, 201, headers);
   }
 };

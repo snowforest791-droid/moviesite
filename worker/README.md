@@ -1,46 +1,49 @@
 # Flickverse R2 Upload Worker
 
-This Worker uploads admin poster files to the existing Cloudflare R2 bucket `flickverseposter`. It does not replace Firebase or Firestore.
+Authenticated upload service for the existing Cloudflare R2 bucket `flickverseposter`. It supports poster images and subtitle text files. It does not replace Firebase or Firestore.
 
-## Security model
+## Security
 
-- The browser sends the signed-in Firebase user's ID token.
-- The Worker verifies the RS256 signature and Firebase claims.
-- The token UID (`sub`) must match the `ADMIN_UID` Worker secret.
-- No R2 access key, secret key, or shared upload password is placed in the website.
-- Only valid JPEG, PNG, WebP, and AVIF image files up to 10 MB are accepted. SVG is intentionally blocked.
+- Requires a signed-in Firebase user ID token.
+- Verifies the Firebase RS256 signature and token claims.
+- Accepts uploads only when token UID matches the `ADMIN_UID` Worker secret.
+- R2 credentials are never exposed in website JavaScript.
+- Poster types: JPEG, PNG, WebP, AVIF (maximum 10 MB).
+- Subtitle types: SRT, VTT, ASS, SSA (maximum 5 MB, UTF-8 text).
 
-## Deploy (Windows PowerShell)
+## Deploy
 
-1. Install Node.js LTS if it is not already installed.
-2. Open PowerShell and change into this `worker` folder.
-3. Run:
+From this `worker/` directory in PowerShell:
 
-   ```powershell
-   npm install
-   npx wrangler login
-   npx wrangler secret put ADMIN_UID
-   ```
+```powershell
+npm install
+npx wrangler login
+npx wrangler deploy
+```
 
-4. When prompted for `ADMIN_UID`, paste this verified Admin UID when prompted: `STipe4fGtdOeRv4aRPwp6C6DKKy1`. Do not use the admin email. Keep it out of frontend JavaScript and source-control secrets.
-5. Deploy:
+The existing Worker secret is already configured in the deployed Cloudflare Worker. Do not change or re-enter it unless Cloudflare reports that it is missing.
 
-   ```powershell
-   npx wrangler deploy
-   ```
+## Use a custom domain (recommended)
 
-6. Copy the Worker URL shown after deploy. It will look like `https://flickverse-r2-upload.<your-subdomain>.workers.dev`.
-7. In the website's `config.js`, set `self.R2_UPLOAD_ENDPOINT` to that exact Worker URL (without a trailing slash), then deploy the website.
-8. Open `https://<worker-url>/health`. It should return JSON with `success: true` and `bucketBound: true`.
+The `workers.dev` hostname timed out from the current network. In Cloudflare Dashboard:
 
-## R2 binding
+1. Open **Workers & Pages** and select `flickverse-r2-upload`.
+2. Open **Settings** → **Domains & Routes**.
+3. Select **Add** → **Custom Domain**.
+4. Enter `upload.flickverseanimation.online` and confirm.
+5. Wait until Cloudflare reports the custom domain is active.
+6. Test `https://upload.flickverseanimation.online/health`. It must return `success: true` and `bucketBound: true`.
 
-`wrangler.toml` already binds the existing bucket `flickverseposter` as `POSTERS`. Do not create a second bucket. Confirm the Cloudflare account selected by `wrangler login` is the account that owns the bucket.
+`config.js` is set to use `https://upload.flickverseanimation.online`. Do not switch it back to the `workers.dev` URL.
 
-## Firebase Admin UID and Firestore rules
+## Existing R2 binding
 
-The Worker requires the same real Admin UID that is allowed by Firestore rules. The repository's current `firestore.rules` contains the placeholder `YOUR_ADMIN_UID`; replace it with the actual admin UID before publishing these rules. Do not publish rules containing the placeholder. Keep public movie reads restricted to published content.
+`wrangler.toml` binds the existing bucket `flickverseposter` as `POSTERS` and uses the existing public custom domain `https://images.flickverseanimation.online`. Do not create another bucket.
 
-## Website behavior
+## Endpoints
 
-In Admin → Movie & Series Editor, choose a poster image and click `Upload Poster to R2`. The URL is filled into `R2 Poster Fallback URL`. Then click the normal Save button. Firestore stores that URL in `posterFallbackUrl`, while the original TMDB `posterPath` remains unchanged. Public poster images try the TMDB path first and switch to the R2 URL if the TMDB image fails.
+- `GET /health` — reports Worker and bucket binding status.
+- `POST /upload` — authenticated poster upload; returns a URL under `/posters/`.
+- `POST /upload-subtitle` — authenticated SRT/VTT/ASS/SSA upload; returns a URL under `/subtitles/`.
+
+All upload endpoints require the Admin Firebase ID token. Public reads are served by the configured R2 custom domain.
