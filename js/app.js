@@ -136,15 +136,18 @@ function playSource(url, label = "Player", media = current, subtitleUrl = "") {
   if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("This link cannot be opened.");
   const directVideo = /\.(mp4|webm|ogg)(?:$|[?#])/i.test(safeUrl.href);
   activeMedia = media || current;
-  activeEpisode = safeUrl.hostname === "api.yenime.net" ? Number(safeUrl.searchParams.get("ep") || 1) : null;
+  const isYenime = safeUrl.hostname === "api.yenime.net";
+  activeEpisode = isYenime ? Number(safeUrl.searchParams.get("ep") || 1) : null;
+  $("detail").classList.toggle("yenime-fullscreen", isYenime);
+  $("playerFullscreen").hidden = !isYenime;
   const finalUrl = directVideo ? safeUrl.href : keepFastOptions(safeUrl.href);
   const frame = directVideo
     ? el("video", { src: safeUrl.href, controls: true, autoplay: false, playsInline: true, preload: "metadata" })
     : el("iframe", {
         src: finalUrl, title: label,
-        allow: "autoplay; fullscreen; picture-in-picture; encrypted-media",
+        allow: "autoplay; fullscreen; picture-in-picture; encrypted-media; screen-wake-lock",
         allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin",
-        loading: "lazy"
+        loading: "eager"
       });
   if (directVideo && /^https:\/\//i.test(subtitleUrl) && /\.vtt(?:$|[?#])/i.test(subtitleUrl)) {
     frame.append(el("track", { kind: "subtitles", src: subtitleUrl, srclang: "en", label: "English", default: true }));
@@ -211,6 +214,8 @@ function toggle(name) {
 }
 
 function open(m) {
+  $("detail").classList.remove("yenime-fullscreen");
+  $("playerFullscreen").hidden = true;
   current = m;
   const artwork = imageNode(m.backdropPath || m.posterPath, "", "w1280", m.posterFallbackUrl);
   $("media").replaceChildren(...(artwork.hasAttribute("src") ? [artwork] : []));
@@ -262,7 +267,23 @@ $("dShare").onclick = async () => {
   } catch {}
 };
 $("closeBtn").onclick = () => $("detail").close();
-$("detail").onclose = () => { $("media").replaceChildren(); history.replaceState(null, "", location.pathname); };
+$("playerFullscreen").onclick = async () => {
+  const target = $("media");
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (target.requestFullscreen) await target.requestFullscreen();
+    else toast("Fullscreen is not supported by this browser.");
+  } catch { toast("Could not enter fullscreen. Use the player fullscreen control instead."); }
+};
+$("detail").onclose = () => {
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  $("detail").classList.remove("yenime-fullscreen");
+  $("playerFullscreen").hidden = true;
+  $("media").replaceChildren();
+  activeMedia = null;
+  activeEpisode = null;
+  history.replaceState(null, "", location.pathname);
+};
 
 $("tabs").onclick = (e) => {
   const button = e.target.closest("button");

@@ -70,3 +70,85 @@
 /* Clean Watch Here action button */
 .play-source.watch-here{min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;background:linear-gradient(120deg,#2878ed,#5a9dff);color:#fff;font-weight:800;border:1px solid #ffffff28;box-shadow:0 8px 22px #2878ed30}
 .play-source.watch-here:active{transform:scale(.985)}
+
+
+/* Immersive Yenime player: show only the player in a full-viewport frame. */
+dialog#detail.yenime-fullscreen {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+dialog#detail.yenime-fullscreen::backdrop {
+  background: #000;
+}
+dialog#detail.yenime-fullscreen #media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: #000;
+}
+dialog#detail.yenime-fullscreen #media iframe,
+dialog#detail.yenime-fullscreen #media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+dialog#detail.yenime-fullscreen .body {
+  display: none !important;
+}
+dialog#detail.yenime-fullscreen .close,
+dialog#detail.yenime-fullscreen .player-fullscreen {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 20;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  background: #111b;
+  color: #fff;
+  backdrop-filter: blur(10px);
+}
+dialog#detail.yenime-fullscreen .close {
+  right: max(12px, env(safe-area-inset-right));
+}
+dialog#detail.yenime-fullscreen .player-fullscreen {
+  right: max(62px, calc(env(safe-area-inset-right) + 62px));
+}
+@media (max-width: 700px) {
+  dialog#detail.yenime-fullscreen {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    inset: 0;
+  }
+  dialog#detail.yenime-fullscreen #media iframe,
+  dialog#detail.yenime-fullscreen #media video {
+    width: 100vw;
+    height: 100dvh;
+  }
+}
