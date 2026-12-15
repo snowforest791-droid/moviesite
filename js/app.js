@@ -11,17 +11,14 @@ const $ = (id) => document.getElementById(id);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null;
+let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null, activeMedia = null, activeEpisode = null;
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
 const linkList = (links, subtitleUrl = "") => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
   .map((l) => el("button", {
-    type: "button",
-    className: "play-source watch-here",
-    textContent: "🎬 Watch Here",
-    title: l.label || "Watch video",
-    "aria-label": `Watch Here — ${l.label || "video"}`,
+    type: "button", className: "play-source watch-here", textContent: "🎬 Watch Here",
+    title: l.label || "Watch video", "aria-label": `Watch Here — ${l.label || "video"}`,
     onclick: () => playSource(l.url, l.label, current, subtitleUrl)
   }));
 
@@ -72,10 +69,15 @@ function drawContinue() {
   $("continueGrid").replaceChildren(...rows.slice(0, 12).map(({m,watched,duration,season,episode}) => {
     const b = el("button", { type: "button", className: "continue-card", onclick: () => {
       open(m);
-      const link = season && episode
-        ? `https://keepfast.st/embed/tv/${m.tmdbId}/${season}/${episode}`
-        : (m.links || []).find(l => /keepfast\.st/i.test(l.url))?.url;
-      if (link) playSource(duration > 0 ? withTime(link, watched) : link, "KeepFast", m);
+      const link = m.anilistId
+        ? `https://api.yenime.net/?ani=${encodeURIComponent(m.anilistId)}&ep=${encodeURIComponent(episode || 1)}`
+        : season && episode
+          ? `https://keepfast.st/embed/tv/${m.tmdbId}/${season}/${episode}`
+          : (m.links || []).find(l => /keepfast\.st/i.test(l.url))?.url;
+      const resumeLink = duration > 0
+        ? (m.anilistId ? withStartAt(link, watched) : withTime(link, watched))
+        : link;
+      if (link) playSource(resumeLink, m.anilistId ? "Yenime" : "KeepFast", m);
     }}, imageNode(m.posterPath, m.title, "w185", m.posterFallbackUrl),
     el("span", { className: "continue-info" }, el("strong", { textContent: m.title }), el("small", { textContent: season && episode ? `Season ${season} · Episode ${episode}` : "Continue watching" })));
     if (duration > 0) {
@@ -88,6 +90,7 @@ function drawContinue() {
   }));
 }
 function withTime(url, seconds) { try { const u = new URL(url); u.searchParams.set("t", String(Math.floor(seconds))); return u.href; } catch { return url; } }
+function withStartAt(url, seconds) { try { const u = new URL(url); u.searchParams.set("startAt", String(Math.floor(seconds))); return u.href; } catch { return url; } }
 function onKeepFastMessage(event) {
   if (event.origin !== "https://keepfast.st") return;
   const msg = event.data;
@@ -99,11 +102,41 @@ function onKeepFastMessage(event) {
   }
 }
 window.addEventListener("message", onKeepFastMessage);
+function onYenimeMessage(event) {
+  if (event.origin !== "https://api.yenime.net") return;
+  const message = event.data;
+  if (message?.type !== "PLAYER_EVENT" || !message.data || !activeMedia?.id) return;
+  const { event: playerEvent, currentTime, duration } = message.data;
+  if (!["timeupdate", "pause", "seeked", "ended"].includes(playerEvent)) return;
+  const watched = Math.max(0, Number(currentTime) || 0);
+  const total = Math.max(0, Number(duration) || 0);
+  if (!total) return;
+  const key = String(activeMedia.id);
+  const next = { ...progressMap };
+  if (activeMedia.type === "tv") {
+    const old = next[key] || {};
+    const showProgress = { ...(old.show_progress || {}) };
+    showProgress[String(activeEpisode || 1)] = {
+      season: 1, episode: activeEpisode || 1,
+      progress: { watched, duration: total }, last_updated: Date.now()
+    };
+    next[key] = { ...old, show_progress: showProgress, last_season_watched: 1,
+      last_episode_watched: activeEpisode || 1, last_updated: Date.now() };
+  } else {
+    next[key] = { progress: { watched, duration: total }, last_updated: Date.now() };
+  }
+  progressMap = next;
+  save("mz_progress", progressMap);
+  drawContinue();
+}
+window.addEventListener("message", onYenimeMessage);
 function playSource(url, label = "Player", media = current, subtitleUrl = "") {
   let safeUrl;
   try { safeUrl = new URL(url, location.href); } catch { return toast("This video link is invalid."); }
   if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("This link cannot be opened.");
   const directVideo = /\.(mp4|webm|ogg)(?:$|[?#])/i.test(safeUrl.href);
+  activeMedia = media || current;
+  activeEpisode = safeUrl.hostname === "api.yenime.net" ? Number(safeUrl.searchParams.get("ep") || 1) : null;
   const finalUrl = directVideo ? safeUrl.href : keepFastOptions(safeUrl.href);
   const frame = directVideo
     ? el("video", { src: safeUrl.href, controls: true, autoplay: false, playsInline: true, preload: "metadata" })

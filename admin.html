@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -44,7 +44,16 @@
 
     <section data-panel="editor" hidden>
       <div class="section-heading"><div><span class="eyebrow">CONTENT WORKFLOW</span><h2>Movie & Series Editor</h2></div></div>
-      <h3>TMDB မှ ရှာရန်</h3>
+      <div class="two metadata-search-controls">
+        <label>Metadata Source
+          <select id="metaSource">
+            <option value="tmdb">TMDB — Movies / Series</option>
+            <option value="anilist">AniList — Anime Movies / Series</option>
+          </select>
+        </label>
+        <div class="muted metadata-source-note" id="metaSourceNote">TMDB မှ ရှာဖွေပါမည်။ TMDB API Key လိုအပ်ပါသည်။</div>
+      </div>
+      <h3 id="searchHeading">TMDB မှ ရှာရန်</h3>
       <input id="query" type="search" placeholder="Movie / Series အမည် ရိုက်ပါ..." autocomplete="off">
       <div id="results" class="grid small"></div>
       <form id="movieForm">
@@ -72,11 +81,12 @@
         <p id="subtitleUploadStatus" class="muted" aria-live="polite">Subtitle ဖိုင်ကို R2 သို့တင်ပြီး URL ကို အလိုအလျောက်ဖြည့်နိုင်ပါသည်။</p>
         <p class="muted">OpenSubtitles URL ကိုလည်း ကိုယ်တိုင်ထည့်နိုင်ပါတယ်။ Search URL သည် subtitle ဖိုင်ကို အလိုအလျောက်ဒေါင်းလုဒ်လုပ်ပေးခြင်း မဟုတ်ပါ။</p>
         <h3>Streaming Servers</h3>
-        <p class="muted">TMDB မှ ရွေးထားပါက KeepFast Player Link ကို အလိုအလျောက် ထည့်ပေးပါမည်။ HTTPS URL သို့ iframe HTML code ကိုလည်း ထည့်နိုင်ပါသည်။</p>
+        <p class="muted">TMDB ရွေးထားပါက KeepFast Link ကို အလိုအလျောက်ထည့်ပေးပါမည်။ AniList ရွေးထားပါက Anime Movie အတွက် Yenime Link တစ်ခု၊ Series အတွက် Episode တစ်ပိုင်းချင်းစီ Yenime Link ကို အလိုအလျောက်ထည့်ပေးပါမည်။ ကိုယ်ပိုင် HTTPS URL သို့ iframe HTML code ကိုလည်း ထည့်နိုင်ပါသည်။</p>
         <div id="linkRows"></div>
         <button type="button" id="addLink" class="ghost">+ Link</button>
         <div id="episodeBox" hidden>
           <h3>Episode များ</h3>
+          <p id="anilistEpisodeNote" class="muted" hidden>AniList Anime ကို Season 1 အဖြစ်ထည့်ပြီး Episode နံပါတ်အလိုက် Yenime Link ကို ထုတ်ပေးပါမည်။ Season/Part သီးခြား Anime များကို AniList entry သီးခြားစီ ထည့်ပါ။</p>
           <div class="two">
             <input id="season" type="number" min="1" value="1" placeholder="Season">
             <button type="button" id="loadSeason" class="ghost">TMDB မှ Season ယူမည်</button>
@@ -165,6 +175,6 @@
   </div>
 </main>
 <script src="config.js?v=8"></script>
-<script type="module" src="js/admin.js?v=8"></script>
+<script type="module" src="js/admin.js?v=9"></script>
 </body>
 </html>

@@ -130,13 +130,115 @@ async function tmdb(path, params = {}) {
   return res.json();
 }
 
-// စာရိုက်ရပ်တာနဲ့ အလိုလိုရှာ
+// Metadata Source: TMDB သို့မဟုတ် AniList
+async function anilistSearch(search) {
+  const query = `query ($search: String!) {
+    Page(page: 1, perPage: 12) {
+      media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+        id idMal format episodes seasonYear
+        startDate { year }
+        title { romaji english native userPreferred }
+        coverImage { extraLarge large }
+        bannerImage
+        description(asHtml: false)
+        averageScore genres status
+        trailer { id site }
+      }
+    }
+  }`;
+  const response = await fetch("https://graphql.anilist.co", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query, variables: { search } })
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.errors?.length) {
+    throw new Error(payload.errors?.[0]?.message || `AniList API error ${response.status}`);
+  }
+  return payload.data?.Page?.media || [];
+}
+
+function updateSearchMode() {
+  clearTimeout(timer);
+  const source = $("metaSource").value;
+  const isAniList = source === "anilist";
+  $("searchHeading").textContent = isAniList ? "AniList မှ Anime ရှာရန်" : "TMDB မှ ရှာရန်";
+  $("query").placeholder = isAniList ? "Anime Movie / Series အမည် ရိုက်ပါ..." : "Movie / Series အမည် ရိုက်ပါ...";
+  $("metaSourceNote").textContent = isAniList
+    ? "AniList က Anime metadata ကို အခမဲ့ ရယူပေးပါမည်။ API Key မလိုပါ။ ရွေးပြီးသည့်အခါ Yenime Embed Link ကို အလိုအလျောက်ဖန်တီးပါမည်။"
+    : "TMDB မှ ရှာဖွေပါမည်။ TMDB API Key လိုအပ်ပါသည်။ KeepFast Auto Link ကို မူလအတိုင်း ထည့်ပေးပါမည်။";
+  $("results").replaceChildren();
+  searchNo++;
+}
+$("metaSource").onchange = updateSearchMode;
+
+function stripDescription(value) {
+  const parser = new DOMParser().parseFromString(String(value || ""), "text/html");
+  return (parser.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+}
+const yenimeUrl = (anilistId, episode = 1) =>
+  anilistId ? `https://api.yenime.net/?ani=${encodeURIComponent(anilistId)}&ep=${encodeURIComponent(episode)}` : "";
+const anilistDocId = (anilistId) => `ani-${anilistId}`;
+
+function importAniList(media) {
+  const mine = ++pickNo;
+  say("AniList မှ Anime အချက်အလက် ယူနေပါသည်...");
+  run(async () => {
+    const anilistId = Number(media.id);
+    if (!Number.isInteger(anilistId) || anilistId <= 0) throw new Error("AniList ID မမှန်ပါ");
+    const id = anilistDocId(anilistId);
+    const existing = items.find((item) => item.id === id);
+    if (existing) {
+      fillForm(existing, id);
+      $("results").replaceChildren();
+      return say("ဒီ Anime ကို တင်ပြီးသားဖြစ်လို့ ပြင်ဆင်ရန် ဖွင့်ထားပါသည်");
+    }
+    if (mine !== pickNo) return;
+    const type = media.format === "MOVIE" ? "movie" : "tv";
+    const title = media.title?.english || media.title?.romaji || media.title?.native || media.title?.userPreferred || `Anime ${anilistId}`;
+    const year = media.startDate?.year || media.seasonYear || "";
+    const rating = Math.round((Number(media.averageScore || 0) / 10) * 10) / 10;
+    const episodeCount = type === "tv" ? Math.min(500, Math.max(0, Number(media.episodes) || 0)) : 0;
+    const generatedEpisodes = Array.from({ length: episodeCount }, (_, index) => {
+      const number = index + 1;
+      return { season: 1, number, name: `Episode ${number}`, links: [{ label: "Yenime", url: yenimeUrl(anilistId, number) }] };
+    });
+    const statusMap = { FINISHED: "Completed", RELEASING: "Ongoing", NOT_YET_RELEASED: "Coming Soon", CANCELLED: "Completed", HIATUS: "Ongoing" };
+    fillForm({
+      metaSource: "anilist", anilistId, malId: media.idMal || null, tmdbId: null, type, title, year: String(year || ""), rating,
+      genres: media.genres || [], overview: stripDescription(media.description), posterPath: media.coverImage?.extraLarge || media.coverImage?.large || "",
+      backdropPath: media.bannerImage || "", trailerKey: media.trailer?.site?.toLowerCase() === "youtube" ? media.trailer.id : "",
+      subtitleUrl: openSubtitlesSearchUrl(title, year), releaseStatus: statusMap[media.status] || "",
+      episodes: generatedEpisodes, links: type === "movie" ? [{ label: "Yenime", url: yenimeUrl(anilistId, 1) }] : []
+    }, null);
+    $("results").replaceChildren();
+    say(type === "movie"
+      ? "AniList Anime Movie အချက်အလက်နဲ့ Yenime Link ထည့်ပြီးပါပြီ။ Save လုပ်ပါ။"
+      : episodeCount
+        ? `AniList အချက်အလက်နဲ့ Episode ${episodeCount} ပိုင်း၊ Yenime Auto Link များ ထည့်ပြီးပါပြီ။ Save လုပ်ပါ။`
+        : "AniList အချက်အလက် ထည့်ပြီးပါပြီ။ Episode အရေအတွက် မပါလို့ လိုအပ်ရင် Episode ကိုယ်တိုင်ထည့်ပါ။");
+  });
+}
+
+// စာရိုက်ရပ်တာနဲ့ ရွေးထားတဲ့ Metadata Source မှ အလိုလိုရှာ
 $("query").oninput = () => {
   clearTimeout(timer);
   const q = $("query").value.trim();
   const mine = ++searchNo;
   if (q.length < 2) return $("results").replaceChildren();
   timer = setTimeout(() => run(async () => {
+    if ($("metaSource").value === "anilist") {
+      const found = await anilistSearch(q);
+      if (mine !== searchNo) return;
+      say(found.length ? "" : "AniList မှ Anime မတွေ့ပါ");
+      $("results").replaceChildren(...found.map((r) => {
+        const type = r.format === "MOVIE" ? "movie" : "tv";
+        const title = r.title?.english || r.title?.romaji || r.title?.native || `Anime ${r.id}`;
+        return card({ title, type, posterPath: r.coverImage?.large || r.coverImage?.extraLarge || "",
+          year: String(r.startDate?.year || r.seasonYear || ""), rating: Number(r.averageScore || 0) / 10 }, () => importAniList(r));
+      }));
+      return;
+    }
     const { results } = await tmdb("search/multi", { query: q });
     if (mine !== searchNo) return;
     const found = results.filter((r) => r.media_type === "movie" || r.media_type === "tv").slice(0, 9);
@@ -145,7 +247,7 @@ $("query").oninput = () => {
       title: r.title || r.name, type: r.media_type, posterPath: r.poster_path,
       year: (r.release_date || r.first_air_date || "").slice(0, 4), rating: r.vote_average
     }, () => importTitle(r.media_type, r.id))));
-  }), 400);
+  }), 450);
 };
 
 // Series နဲ့ Movie TMDB ID တူနိုင်လို့ series ကို tv- ခံ
@@ -258,8 +360,9 @@ function addEpisodes(list) {
   });
   drawEpisodes();
 }
-const seasonNo = () => Math.max(1, Math.floor(+$("season").value) || 1);
+const seasonNo = () => editing?.anilistId ? 1 : Math.max(1, Math.floor(+$("season").value) || 1);
 $("loadSeason").onclick = () => run(async () => {
+  if (editing?.anilistId) throw new Error("AniList က Season ခွဲစာရင်းကို မပေးပါ။ AniList Series အတွက် Episode များကို အလိုအလျောက်ထည့်ထားပြီး မပါသေးပါက + Episode ကိုယ်တိုင်ထည့် ကို အသုံးပြုပါ။");
   if (!editing?.tmdbId) throw new Error("TMDB မှ ရွေးထားတဲ့ series ဖြစ်ရပါမည်");
   const current = pickNo, season = seasonNo();
   const data = await tmdb(`tv/${editing.tmdbId}/season/${season}`);
@@ -270,14 +373,26 @@ $("loadSeason").onclick = () => run(async () => {
 $("addEpisode").onclick = () => {
   const season = seasonNo();
   const number = 1 + Math.max(0, ...episodes.filter((e) => e.season === season).map((e) => e.number));
-  addEpisodes([{ season, number, name: "Episode " + number, links: [] }]);
+  addEpisodes([{ season, number, name: "Episode " + number,
+    links: editing?.anilistId ? [{ label: "Yenime", url: yenimeUrl(editing.anilistId, number) }] : [] }]);
 };
-const syncType = () => ($("episodeBox").hidden = $("fType").value !== "tv");
+const syncType = () => {
+  $("episodeBox").hidden = $("fType").value !== "tv";
+  const isAniList = !!editing?.anilistId;
+  $("anilistEpisodeNote").hidden = !isAniList || $("fType").value !== "tv";
+  $("season").disabled = isAniList;
+  $("loadSeason").disabled = isAniList;
+  if (isAniList) $("season").value = "1";
+};
 $("fType").onchange = syncType;
 
 function fillForm(m, id) {
   pickNo++;
-  editing = { id, tmdbId: m.tmdbId || null, imdbId: m.imdbId || "", title: m.title || "", createdAt: m.createdAt || null, notifyPending: !!m.notifyPending };
+  editing = { id, tmdbId: m.tmdbId || null, anilistId: m.anilistId || null, malId: m.malId || null,
+    metaSource: m.metaSource || (m.anilistId ? "anilist" : m.tmdbId ? "tmdb" : $("metaSource").value || "tmdb"),
+    imdbId: m.imdbId || "", title: m.title || "", createdAt: m.createdAt || null, notifyPending: !!m.notifyPending };
+  $("metaSource").value = editing.metaSource;
+  updateSearchMode();
   $("formTitle").textContent = id ? "ပြင်ဆင်ရန်: " + m.title : "အသစ်ထည့်ရန်";
   const values = {
     fTitle: m.title, fType: m.type || "movie", fYear: m.year, fRating: m.rating, fRelease: m.releaseStatus,
@@ -414,10 +529,12 @@ $("movieForm").onsubmit = (e) => {
   if (trailer && !youtubeId(trailer)) return say("Trailer link မမှန်ပါ");
   run(async () => {
     const type = $("fType").value;
-    const id = editing.id || (editing.tmdbId ? docId(type, editing.tmdbId) : "m-" + Date.now());
+    const id = editing.id || (editing.anilistId ? anilistDocId(editing.anilistId) : editing.tmdbId ? docId(type, editing.tmdbId) : "m-" + Date.now());
     const published = $("fPublished").checked;
     await setDoc(doc(db, "movies", id), {
-      tmdbId: editing.tmdbId, imdbId: editing.imdbId || "", type, published,
+      tmdbId: editing.tmdbId || null, anilistId: editing.anilistId || null, malId: editing.malId || null,
+      metaSource: editing.anilistId ? "anilist" : editing.tmdbId ? "tmdb" : $("metaSource").value,
+      imdbId: editing.imdbId || "", type, published,
       title: $("fTitle").value.trim(), year: $("fYear").value.trim(), rating: +$("fRating").value || 0,
       releaseStatus: $("fRelease").value,
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
@@ -428,17 +545,23 @@ $("movieForm").onsubmit = (e) => {
       subtitleUrl: $("fSubtitleUrl").value.trim() || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value),
       links: (() => {
         const manual = readLinks($("linkRows"));
-        const automatic = editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
+        const automatic = editing.anilistId
+          ? (type === "movie" ? [{ label: "Yenime", url: yenimeUrl(editing.anilistId, 1) }] : [])
+          : editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
         return [...automatic, ...manual.filter((l) => l.url !== automatic[0]?.url)];
       })(),
-      episodes: type === "tv" ? episodes.map((ep) => ({
-        ...ep,
-        subtitleUrl: ep.subtitleUrl || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value, ep.season, ep.number),
-        links: [
-          ...(editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) }] : []),
-          ...(ep.links || []).filter((l) => l.url !== (editing.tmdbId ? keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) : ""))
-        ]
-      })) : [],
+      episodes: type === "tv" ? episodes.map((ep) => {
+        const automatic = editing.anilistId
+          ? { label: "Yenime", url: yenimeUrl(editing.anilistId, ep.number) }
+          : editing.tmdbId ? { label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) } : null;
+        const manual = (ep.links || []).filter((l) => l.url !== automatic?.url &&
+          !(editing.anilistId && l.label === "Yenime") && !(editing.tmdbId && l.label === "KeepFast"));
+        return {
+          ...ep,
+          subtitleUrl: ep.subtitleUrl || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value, ep.season, ep.number),
+          links: [...(automatic ? [automatic] : []), ...manual]
+        };
+      }) : [],
       featured: $("fFeatured").checked,
       notifyPending: published && $("fNotify").checked,
       createdAt: editing.createdAt || serverTimestamp(),
