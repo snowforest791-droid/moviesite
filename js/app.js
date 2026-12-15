@@ -70,7 +70,7 @@ function drawContinue() {
     const b = el("button", { type: "button", className: "continue-card", onclick: () => {
       open(m);
       const link = m.anilistId
-        ? `https://api.yenime.net/?ani=${encodeURIComponent(m.anilistId)}&ep=${encodeURIComponent(episode || 1)}`
+        ? `https://player.yenime.net/anime/ani/${encodeURIComponent(m.anilistId)}/${encodeURIComponent(episode || 1)}`
         : season && episode
           ? `https://keepfast.st/embed/tv/${m.tmdbId}/${season}/${episode}`
           : (m.links || []).find(l => /keepfast\.st/i.test(l.url))?.url;
@@ -103,7 +103,7 @@ function onKeepFastMessage(event) {
 }
 window.addEventListener("message", onKeepFastMessage);
 function onYenimeMessage(event) {
-  if (event.origin !== "https://api.yenime.net") return;
+  if (!["https://player.yenime.net", "https://api.yenime.net"].includes(event.origin)) return;
   const message = event.data;
   if (message?.type !== "PLAYER_EVENT" || !message.data || !activeMedia?.id) return;
   const { event: playerEvent, currentTime, duration } = message.data;
@@ -134,12 +134,24 @@ function playSource(url, label = "Player", media = current, subtitleUrl = "") {
   let safeUrl;
   try { safeUrl = new URL(url, location.href); } catch { return toast("This video link is invalid."); }
   if (!["https:", "http:"].includes(safeUrl.protocol)) return toast("This link cannot be opened.");
+  // Automatically upgrade previously saved Yenime API URLs to the dedicated player page.
+  if (safeUrl.hostname === "api.yenime.net") {
+    const ani = safeUrl.searchParams.get("ani");
+    const episode = safeUrl.searchParams.get("ep") || "1";
+    if (ani) {
+      const playerUrl = new URL(`https://player.yenime.net/anime/ani/${encodeURIComponent(ani)}/${encodeURIComponent(episode)}`);
+      const startAt = safeUrl.searchParams.get("startAt");
+      if (startAt) playerUrl.searchParams.set("startAt", startAt);
+      safeUrl = playerUrl;
+    }
+  }
   const directVideo = /\.(mp4|webm|ogg)(?:$|[?#])/i.test(safeUrl.href);
   activeMedia = media || current;
-  const isYenime = safeUrl.hostname === "api.yenime.net";
-  activeEpisode = isYenime ? Number(safeUrl.searchParams.get("ep") || 1) : null;
-  $("detail").classList.toggle("yenime-fullscreen", isYenime);
-  $("playerFullscreen").hidden = !isYenime;
+  const isYenime = ["player.yenime.net", "api.yenime.net"].includes(safeUrl.hostname);
+  const pathEpisode = safeUrl.pathname.split("/").filter(Boolean).pop();
+  activeEpisode = isYenime
+    ? Number(safeUrl.hostname === "player.yenime.net" ? (pathEpisode || 1) : (safeUrl.searchParams.get("ep") || 1))
+    : null;
   const finalUrl = directVideo ? safeUrl.href : keepFastOptions(safeUrl.href);
   const frame = directVideo
     ? el("video", { src: safeUrl.href, controls: true, autoplay: false, playsInline: true, preload: "metadata" })
@@ -214,8 +226,6 @@ function toggle(name) {
 }
 
 function open(m) {
-  $("detail").classList.remove("yenime-fullscreen");
-  $("playerFullscreen").hidden = true;
   current = m;
   const artwork = imageNode(m.backdropPath || m.posterPath, "", "w1280", m.posterFallbackUrl);
   $("media").replaceChildren(...(artwork.hasAttribute("src") ? [artwork] : []));
@@ -267,18 +277,7 @@ $("dShare").onclick = async () => {
   } catch {}
 };
 $("closeBtn").onclick = () => $("detail").close();
-$("playerFullscreen").onclick = async () => {
-  const target = $("media");
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else if (target.requestFullscreen) await target.requestFullscreen();
-    else toast("Fullscreen is not supported by this browser.");
-  } catch { toast("Could not enter fullscreen. Use the player fullscreen control instead."); }
-};
 $("detail").onclose = () => {
-  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-  $("detail").classList.remove("yenime-fullscreen");
-  $("playerFullscreen").hidden = true;
   $("media").replaceChildren();
   activeMedia = null;
   activeEpisode = null;

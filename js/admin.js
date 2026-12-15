@@ -177,7 +177,7 @@ function stripDescription(value) {
   return (parser.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
 }
 const yenimeUrl = (anilistId, episode = 1) =>
-  anilistId ? `https://api.yenime.net/?ani=${encodeURIComponent(anilistId)}&ep=${encodeURIComponent(episode)}` : "";
+  anilistId ? `https://player.yenime.net/anime/ani/${encodeURIComponent(anilistId)}/${encodeURIComponent(episode)}` : "";
 const anilistDocId = (anilistId) => `ani-${anilistId}`;
 
 function importAniList(media) {
