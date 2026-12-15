@@ -16,7 +16,14 @@ const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const meta = (m) => [typeName(m), m.year || "-", `⭐ ${Number(m.rating || 0).toFixed(1)}`, m.releaseStatus, ...(m.genres || [])].filter(Boolean).join(" • ");
 const linkList = (links, subtitleUrl = "") => (links || []).filter((l) => /^https?:\/\//i.test(l.url))
-  .map((l) => el("button", { type: "button", className: "play-source", textContent: `▶ ${l.label}`, onclick: () => playSource(l.url, l.label, current, subtitleUrl) }));
+  .map((l) => el("button", {
+    type: "button",
+    className: "play-source watch-here",
+    textContent: "🎬 Watch Here",
+    title: l.label || "Watch video",
+    "aria-label": `Watch Here — ${l.label || "video"}`,
+    onclick: () => playSource(l.url, l.label, current, subtitleUrl)
+  }));
 
 function keepFastOptions(url) {
   try {
