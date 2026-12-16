@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=13">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body class="admin-page">
 <header class="top">
@@ -57,6 +57,19 @@
       <h3 id="searchHeading">Search TMDB</h3>
       <input id="query" type="search" placeholder="Search for a movie or series..." autocomplete="off">
       <div id="results" class="grid small"></div>
+      <div class="provider-choice-bar" id="providerChoiceBar">
+        <div class="provider-choice-heading"><span class="eyebrow">STREAMING SOURCE</span><strong>Choose player for this title</strong><small>Search and select a title first, then choose KeepFast or BingeAPI. The player link fills automatically.</small></div>
+        <label>Player
+          <select id="fPlayerProvider">
+            <option value="keepfast">KeepFast</option>
+            <option value="bingeapi">BingeAPI</option>
+          </select>
+        </label>
+        <label id="bingeServerChoice" hidden>Preferred BingeAPI servers
+          <input id="fBingeServers" type="text" placeholder="80,87,94 (optional)">
+        </label>
+        <span id="providerStatus" class="provider-status">Search and select a TMDB title to generate its player link.</span>
+      </div>
       <form id="movieForm">
         <div class="editor-savebar"><div><span class="eyebrow">CONTENT ACTION</span><h2 id="formTitle">Add New Title</h2></div><button class="primary editor-save" type="submit">💾 Save Content</button></div>
         <label>Title<input id="fTitle" required></label>
@@ -81,16 +94,6 @@
         <button type="button" id="uploadSubtitleBtn" class="ghost">☁️ Upload Subtitle to R2</button>
         <p id="subtitleUploadStatus" class="muted" aria-live="polite">Upload a subtitle file to R2 and fill its URL automatically.</p>
         <p class="muted">You can also enter an OpenSubtitles search URL. A search URL does not automatically download a subtitle file.</p>
-        <h3>Streaming Servers</h3>
-        <p class="muted">Choose the player(s) to save with this title. KeepFast auto-link remains available. BingeAPI supports TMDB / IMDb IDs for movies and TV episodes.</p>
-        <div class="binge-panel">
-          <label class="checkline"><input type="checkbox" id="fBingeEnabled"> Enable BingeAPI iframe</label>
-          <label>Preferred BingeAPI server order
-            <input id="fBingeServers" type="text" placeholder="80,87,94 (leave blank for automatic order)">
-          </label>
-          <p class="muted">Server IDs: Sirius 80 · Aldebaran 81 · Fomalhaut 82 · Wezen 84 · Markab 85 · Vega 86 · Yildun 87 · Nashira 88 · Ogma 91 · Botein 92 · Mira 93 · Tarazed 94 · Regulus 95</p>
-          <p class="muted" id="bingeStatus">BingeAPI link will be generated automatically for TMDB-linked content.</p>
-        </div>
         <div id="linkRows"></div>
         <button type="button" id="addLink" class="ghost">+ Link</button>
         <div id="episodeBox" hidden>

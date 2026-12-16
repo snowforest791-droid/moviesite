@@ -436,6 +436,33 @@ const syncType = () => {
 };
 $("fType").onchange = syncType;
 
+function selectedPlayerProvider() {
+  return editing?.anilistId ? "yenime" : ($("fPlayerProvider")?.value || "keepfast");
+}
+function updateProviderChoice() {
+  const provider = $("fPlayerProvider")?.value || "keepfast";
+  const supported = !!editing?.tmdbId && !editing?.anilistId;
+  $("fPlayerProvider").disabled = !supported;
+  $("bingeServerChoice").hidden = provider !== "bingeapi" || !supported;
+  $("fBingeServers").disabled = provider !== "bingeapi" || !supported;
+  let preview = "";
+  if (editing?.tmdbId && !editing?.anilistId) {
+    const order = [...new Set($("fBingeServers").value.split(",").map((v) => v.trim()).filter(Boolean))].join(",");
+    const query = order ? `?servers=${order}` : "";
+    preview = provider === "bingeapi"
+      ? `https://bingeapi.st/embed/${$("fType").value === "tv" ? "tv" : "movie"}/${encodeURIComponent(editing.tmdbId)}${$("fType").value === "tv" ? "/1/1" : ""}${query}`
+      : `https://keepfast.st/embed/${$("fType").value === "tv" ? "tv" : "movie"}/${encodeURIComponent(editing.tmdbId)}${$("fType").value === "tv" ? "/1/1" : ""}`;
+  }
+  $("providerStatus").textContent = editing?.anilistId
+    ? "AniList selected: Yenime episode links are generated automatically. BingeAPI / KeepFast need a TMDB ID."
+    : !editing?.tmdbId
+      ? "Select a TMDB search result first. Then choose KeepFast or BingeAPI here."
+      : `${provider === "bingeapi" ? "BingeAPI" : "KeepFast"} link preview: ${preview}`;
+}
+$("fPlayerProvider").onchange = updateProviderChoice;
+$("fBingeServers").oninput = updateProviderChoice;
+$("fType").addEventListener("change", updateProviderChoice);
+
 function fillForm(m, id) {
   pickNo++;
   editing = { id, tmdbId: m.tmdbId || null, anilistId: m.anilistId || null, malId: m.malId || null,
@@ -453,11 +480,9 @@ function fillForm(m, id) {
   Object.entries(values).forEach(([k, v]) => ($(k).value = v ?? ""));
   $("fPublished").checked = m.published !== false;
   $("fFeatured").checked = !!m.featured;
-  $("fBingeEnabled").checked = !!m.bingeApiEnabled;
+  $("fPlayerProvider").value = m.playerProvider || (m.bingeApiEnabled ? "bingeapi" : "keepfast");
   $("fBingeServers").value = Array.isArray(m.bingeServers) ? m.bingeServers.join(",") : (m.bingeServers || "");
-  $("bingeStatus").textContent = m.tmdbId ? "BingeAPI can be generated for this TMDB title." : "Select a TMDB title to enable BingeAPI. Manual titles need a TMDB ID.";
-  $("fBingeEnabled").disabled = !m.tmdbId;
-  $("fBingeServers").disabled = !m.tmdbId;
+  updateProviderChoice();
   $("fNotify").checked = !id || !!m.notifyPending;
   $("linkRows").replaceChildren(...(m.links?.length ? m.links : [{}]).map((l) => linkRow(l.label, l.url)));
   episodes = structuredClone(m.episodes || []);
@@ -600,7 +625,9 @@ $("movieForm").onsubmit = async (e) => {
     }
     const id = editing.id || (editing.anilistId ? anilistDocId(editing.anilistId) : editing.tmdbId ? docId(type, editing.tmdbId) : manualContentDocId(type, title, year));
     const published = $("fPublished").checked;
-    const bingeEnabled = $("fBingeEnabled").checked && !!editing.tmdbId;
+    const playerProvider = editing.anilistId ? "yenime" : $("fPlayerProvider").value;
+    if (!editing.anilistId && !editing.tmdbId && playerProvider !== "keepfast") throw new Error("Choose a TMDB search result before selecting BingeAPI.");
+    const bingeEnabled = playerProvider === "bingeapi" && !!editing.tmdbId && !editing.anilistId;
     const bingeServers = [...new Set($("fBingeServers").value.split(",").map((v) => v.trim()).filter(Boolean))];
     const validBingeServers = new Set(["80","81","82","84","85","86","87","88","91","92","93","94","95"]);
     if (bingeServers.some((v) => !validBingeServers.has(v))) throw new Error("Invalid BingeAPI server ID. Use the listed server IDs only.");
@@ -610,7 +637,7 @@ $("movieForm").onsubmit = async (e) => {
       tmdbId: editing.tmdbId || null, anilistId: editing.anilistId || null, malId: editing.malId || null,
       metaSource: editing.anilistId ? "anilist" : editing.tmdbId ? "tmdb" : $("metaSource").value,
       imdbId: editing.imdbId || "", type, published,
-      bingeApiEnabled: bingeEnabled, bingeServers: bingeServers,
+      playerProvider, bingeApiEnabled: bingeEnabled, bingeServers: bingeEnabled ? bingeServers : [],
       title, year, rating: +$("fRating").value || 0,
       releaseStatus: $("fRelease").value,
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
@@ -623,21 +650,23 @@ $("movieForm").onsubmit = async (e) => {
         const manual = readLinks($("linkRows"));
         const automatic = editing.anilistId
           ? (type === "movie" ? [{ label: "Yenime", url: yenimeUrl(editing.anilistId, 1) }] : [])
-          : editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
-        const binge = bingeEnabled && type === "movie" ? [{ label: "BingeAPI", url: bingeMovieUrl }] : [];
-        return [...automatic, ...binge, ...manual.filter((l) => l.url !== automatic[0]?.url && l.url !== bingeMovieUrl)];
+          : editing.tmdbId ? [playerProvider === "bingeapi"
+              ? { label: "BingeAPI", url: bingeMovieUrl }
+              : { label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
+        return [...automatic, ...manual.filter((l) => l.url !== automatic[0]?.url && l.label !== "BingeAPI" && l.label !== "KeepFast")];
       })(),
       episodes: type === "tv" ? episodes.map((ep) => {
+        const bingeUrl = bingeEnabled ? `https://bingeapi.st/embed/tv/${encodeURIComponent(editing.tmdbId)}/${Math.max(1, Number(ep.season)||1)}/${Math.max(1, Number(ep.number)||1)}${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
         const automatic = editing.anilistId
           ? { label: "Yenime", url: yenimeUrl(editing.anilistId, ep.number) }
-          : editing.tmdbId ? { label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) } : null;
-        const manual = (ep.links || []).filter((l) => l.url !== automatic?.url &&
-          !(editing.anilistId && l.label === "Yenime") && !(editing.tmdbId && l.label === "KeepFast") && l.label !== "BingeAPI");
-        const bingeUrl = bingeEnabled ? `https://bingeapi.st/embed/tv/${encodeURIComponent(editing.tmdbId)}/${Math.max(1, Number(ep.season)||1)}/${Math.max(1, Number(ep.number)||1)}${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
+          : editing.tmdbId ? (playerProvider === "bingeapi"
+              ? { label: "BingeAPI", url: bingeUrl }
+              : { label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) }) : null;
+        const manual = (ep.links || []).filter((l) => l.label !== "Yenime" && l.label !== "KeepFast" && l.label !== "BingeAPI" && l.url !== automatic?.url);
         return {
           ...ep,
           subtitleUrl: ep.subtitleUrl || openSubtitlesSearchUrl(title, year, ep.season, ep.number),
-          links: [...(automatic ? [automatic] : []), ...(bingeUrl ? [{ label: "BingeAPI", url: bingeUrl }] : []), ...manual]
+          links: [...(automatic ? [automatic] : []), ...manual]
         };
       }) : [],
       featured: $("fFeatured").checked,

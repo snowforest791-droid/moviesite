@@ -60,3 +60,13 @@
 .admin-page .binge-panel p{margin:0;font-size:.82rem}
 .admin-page .binge-panel .checkline{display:flex;align-items:center;gap:10px}
 @media(max-width:600px){.admin-page .editor-savebar{top:4px;padding:10px}.admin-page .editor-save{min-width:118px;padding:10px;font-size:.8rem}}
+
+/* Provider selection is placed immediately below metadata search */
+.admin-page .provider-choice-bar{position:sticky;top:78px;z-index:28;display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,.7fr) minmax(180px,.8fr);align-items:end;gap:12px;padding:15px;margin:14px 0 18px;border:1px solid #e8bd5a66;border-radius:17px;background:linear-gradient(112deg,rgba(18,25,38,.98),rgba(43,32,24,.96),rgba(22,26,48,.98));box-shadow:0 12px 32px #0008;backdrop-filter:blur(18px)}
+.admin-page .provider-choice-heading{display:grid;gap:4px}
+.admin-page .provider-choice-heading strong{font-size:1rem}
+.admin-page .provider-choice-heading small{color:var(--muted,#a9adbd);line-height:1.45}
+.admin-page .provider-choice-bar label{margin:0;min-width:0}
+.admin-page .provider-choice-bar select,.admin-page .provider-choice-bar input{width:100%;min-width:0}
+.admin-page .provider-status{grid-column:1/-1;color:#f3d58c;font-size:.78rem;overflow-wrap:anywhere;padding-top:3px}
+@media(max-width:700px){.admin-page .provider-choice-bar{top:64px;grid-template-columns:1fr 1fr;padding:11px;gap:9px}.admin-page .provider-choice-heading{grid-column:1/-1}.admin-page .provider-status{grid-column:1/-1}}
