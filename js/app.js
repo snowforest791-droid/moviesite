@@ -192,6 +192,8 @@ function playSource(url, label = "Player", media = current, subtitleUrl = "") {
     frame.append(el("track", { kind: "subtitles", src: subtitleUrl, srclang: "en", label: "English", default: true }));
   }
   activeFrame = frame;
+  $("detail").classList.remove("is-detail");
+  $("detail").classList.add("is-playing");
   $("media").replaceChildren(frame);
   $("detail").scrollTop = 0;
 }
@@ -222,6 +224,55 @@ function fill(select, values) {
   const chosen = select.value;
   select.replaceChildren(select.options[0], ...values.map((v) => el("option", { value: v, textContent: v })));
   select.value = values.includes(chosen) ? chosen : "";
+}
+
+let ambientPosterSignature = "";
+function drawAmbientPosters() {
+  const host = $("ambientPosters");
+  if (!host || !movies.length) return;
+  const candidates = movies.filter((m) => m.posterPath || m.posterFallbackUrl);
+  if (!candidates.length) return;
+  const signature = candidates.map((m) => m.id).join("|");
+  if (signature === ambientPosterSignature && host.childElementCount) return;
+  ambientPosterSignature = signature;
+
+  // Keep this decorative layer intentionally light: four low-resolution poster images,
+  // no timers, no network polling, and CSS transforms only.
+  const pool = [...candidates];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const mobile = window.matchMedia("(max-width: 700px)").matches;
+  const slots = mobile
+    ? [
+        { left: "-22px", top: "18%" },
+        { right: "-24px", top: "35%" },
+        { right: "-18px", bottom: "4%" }
+      ]
+    : [
+        { left: "-28px", top: "18%" },
+        { right: "-30px", top: "15%" },
+        { left: "-18px", bottom: "5%" },
+        { right: "-20px", bottom: "7%" }
+      ];
+  const fragment = document.createDocumentFragment();
+  pool.slice(0, slots.length).forEach((movie, index) => {
+    const tile = el("div", { className: "poster-float" });
+    Object.assign(tile.style, slots[index]);
+    tile.style.setProperty("--float-duration", `${21 + Math.round(Math.random() * 14)}s`);
+    tile.style.setProperty("--float-delay", `${-Math.round(Math.random() * 18)}s`);
+    tile.style.setProperty("--float-shift", `${8 + Math.round(Math.random() * 10)}px`);
+    tile.style.setProperty("--poster-tilt", `${Math.round(Math.random() * 8 - 4)}deg`);
+    const poster = imageNode(movie.posterPath, "", "w342", movie.posterFallbackUrl);
+    poster.alt = "";
+    poster.loading = "lazy";
+    poster.decoding = "async";
+    poster.fetchPriority = "low";
+    tile.append(poster);
+    fragment.append(tile);
+  });
+  host.replaceChildren(fragment);
 }
 
 function render() {
@@ -271,7 +322,10 @@ function renderDetailSources(m) {
 
 function open(m) {
   current = m;
-  const artwork = imageNode(m.backdropPath || m.posterPath, "", "w1280", m.posterFallbackUrl);
+  $("detail").classList.remove("is-playing");
+  $("detail").classList.add("is-detail");
+  const artwork = imageNode(m.backdropPath || m.posterPath, "", m.backdropPath ? "w1280" : "w500", m.posterFallbackUrl);
+  if (!m.backdropPath) artwork.classList.add("portrait-artwork");
   $("media").replaceChildren(...(artwork.hasAttribute("src") ? [artwork] : []));
   $("dTitle").textContent = m.title;
   $("dMeta").textContent = meta(m);
@@ -296,6 +350,8 @@ $("dTrailer").onclick = () => {
     title: "Trailer", allow: "autoplay; encrypted-media; picture-in-picture", allowFullscreen: true,
     referrerPolicy: "strict-origin-when-cross-origin"
   });
+  $("detail").classList.remove("is-detail");
+  $("detail").classList.add("is-playing");
   $("media").replaceChildren(frame);
   $("detail").scrollTop = 0;
 };
@@ -309,6 +365,7 @@ $("dShare").onclick = async () => {
 };
 $("closeBtn").onclick = () => $("detail").close();
 $("detail").onclose = () => {
+  $("detail").classList.remove("is-detail", "is-playing");
   $("media").replaceChildren();
   activeMedia = null;
   activeEpisode = null;
@@ -369,6 +426,7 @@ onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (sna
     .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   const starred = movies.filter((m) => m.featured);
   featured = (starred.length ? starred : movies).slice(0, 5);
+  drawAmbientPosters();
   fill($("genre"), [...new Set(movies.flatMap((m) => m.genres || []))].sort());
   fill($("year"), [...new Set(movies.map((m) => m.year).filter(Boolean))].sort().reverse());
   render();

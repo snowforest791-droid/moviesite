@@ -75,3 +75,71 @@
 .language-toggle{min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(120deg,#ffffff12,#ffffff05);color:var(--text);font-size:.78rem;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
 .language-toggle:hover{border-color:var(--accent);transform:translateY(-1px)}
 @media(max-width:560px){.actions{gap:6px}.language-toggle{padding:7px 9px;font-size:.72rem}}
+
+
+/* Flickverse public experience: cinematic ambient gradients + lightweight floating artwork */
+body{position:relative;isolation:isolate;background:var(--bg)}
+body::before{content:"";position:fixed;inset:-18%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 12% 18%,color-mix(in srgb,#6b5cff 22%,transparent),transparent 31%),radial-gradient(ellipse at 88% 22%,color-mix(in srgb,#f07852 17%,transparent),transparent 28%),radial-gradient(ellipse at 52% 88%,color-mix(in srgb,#2e9bcf 14%,transparent),transparent 33%);background-size:140% 140%;animation:siteGradientDrift 28s ease-in-out infinite alternate;will-change:transform}
+@keyframes siteGradientDrift{0%{transform:translate3d(-1%,0,0) scale(1)}50%{transform:translate3d(1%,1%,0) scale(1.025)}100%{transform:translate3d(0,-1%,0) scale(1.01)}}
+.ambient-posters{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;opacity:.24;mask-image:linear-gradient(90deg,#000 0%,#000 8%,transparent 27%,transparent 73%,#000 92%,#000 100%)}
+.ambient-posters::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,transparent 22%,transparent 78%,var(--bg) 100%),linear-gradient(0deg,var(--bg) 0%,transparent 34%,transparent 72%,var(--bg) 100%)}
+.poster-float{position:absolute;width:clamp(82px,10vw,142px);aspect-ratio:2/3;opacity:.76;transform:rotate(var(--poster-tilt,0deg));filter:blur(.25px) saturate(.72);animation:posterFloat var(--float-duration,28s) ease-in-out var(--float-delay,0s) infinite alternate;will-change:transform}
+.poster-float img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;border:1px solid #ffffff20;box-shadow:0 16px 42px #0007}
+@keyframes posterFloat{0%{transform:translate3d(0,0,0) rotate(var(--poster-tilt,0deg))}50%{transform:translate3d(5px,calc(var(--float-shift,12px) * -1),0) rotate(calc(var(--poster-tilt,0deg) + 1.5deg))}100%{transform:translate3d(-4px,var(--float-shift,12px),0) rotate(calc(var(--poster-tilt,0deg) - 1.5deg))}}
+.top,main,footer{position:relative;z-index:2}
+.top{background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom-color:#ffffff16;box-shadow:0 8px 32px #00012}
+.brand i{background:linear-gradient(135deg,#ffe49a,#f2a24f 52%,#8a74ff);background-size:180% 180%;animation:brandGlow 8s ease-in-out infinite alternate}
+@keyframes brandGlow{to{background-position:100% 100%;box-shadow:0 8px 30px #9a75ff55}}
+.hero{border:1px solid #ffffff18;background:linear-gradient(120deg,#19243c,#111622 48%,#29203b);}
+.hero::after{content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;background:linear-gradient(115deg,transparent 34%,#ffffff0a 48%,transparent 62%);transform:translateX(-45%);animation:heroSheen 14s ease-in-out infinite}
+@keyframes heroSheen{0%,35%{transform:translateX(-55%)}75%,100%{transform:translateX(55%)}}
+.filters select,.language-toggle,.icon{backdrop-filter:blur(12px);box-shadow:0 8px 24px #0002}
+.card{border-radius:18px}
+.card img{transition:transform .42s cubic-bezier(.2,.75,.2,1),box-shadow .42s,border-color .3s;box-shadow:0 14px 30px #0004}
+.card:hover img{transform:translateY(-7px) scale(1.025);border-color:color-mix(in srgb,var(--accent) 60%,white);box-shadow:0 22px 42px #0007,0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent)}
+.card:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:17px}
+
+/* Full-viewport title details: poster artwork becomes a cinematic backdrop, not a small popup */
+#detail.detail-dialog{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow-x:hidden;overflow-y:auto;background:var(--bg);color:var(--text);box-shadow:none;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#detail.detail-dialog::backdrop{background:#02040beF;backdrop-filter:blur(14px)}
+#detail .close{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));width:46px;height:46px;background:#080d18b8;border:1px solid #ffffff35;color:#fff;backdrop-filter:blur(18px);box-shadow:0 8px 26px #0006;z-index:20}
+#detail.is-detail .media{position:relative;height:min(74vh,820px);min-height:460px;overflow:hidden;background:radial-gradient(ellipse at 65% 35%,#3b3157,#101827 65%)}
+#detail.is-detail .media::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080b13cc 0%,#080b132c 68%,#080b1348 100%),linear-gradient(0deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 82%,transparent) 16%,transparent 68%);pointer-events:none}
+#detail.is-detail .media img{display:block;width:100%;height:100%;min-height:0;aspect-ratio:auto;object-fit:cover;object-position:center 24%;border:0;border-radius:0;filter:saturate(.88);}
+#detail.is-detail .body{position:relative;z-index:2;max-width:1240px;margin:-190px auto 0;padding:22px clamp(20px,5vw,68px) max(64px,env(safe-area-inset-bottom));background:transparent}
+#detail.is-detail .body h2{max-width:850px;font-size:clamp(2rem,5.2vw,4.5rem);line-height:1.08;letter-spacing:-.045em;text-wrap:balance;text-shadow:0 5px 26px #0008}
+#detail.is-detail #dMeta{display:flex;flex-wrap:wrap;gap:8px 12px;margin:13px 0 18px;color:color-mix(in srgb,var(--accent) 88%,white);font-size:.88rem}
+#detail.is-detail .buttons{gap:10px;margin:18px 0 22px}
+#detail.is-detail .buttons button{min-height:44px;padding-inline:18px;border-radius:13px;backdrop-filter:blur(12px)}
+#detail.is-detail #dOverview{max-width:820px;color:color-mix(in srgb,var(--text) 84%,var(--muted));font-size:clamp(.94rem,1.4vw,1.05rem);line-height:1.85}
+#detail.is-detail #dLinks{max-width:680px}
+#detail.is-detail #dEpisodes{max-width:920px;margin-top:22px}
+#detail.is-detail #dEpisodes details{background:color-mix(in srgb,var(--panel) 86%,transparent);border-color:#ffffff18;border-radius:15px;padding:14px 17px;backdrop-filter:blur(12px)}
+#detail.is-detail #simHead{margin-top:38px;font-size:1.3rem}
+#detail.is-detail #similar{max-width:1100px;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#detail.is-detail #similar .card img{border-radius:12px}
+#detail.is-playing{display:block;width:100vw;height:100dvh;max-height:none;overflow-y:auto;background:#05060a}
+#detail.is-playing .media{width:100%;min-height:0;background:#000;display:grid;place-items:center}
+#detail.is-playing .media iframe,#detail.is-playing .media video{display:block;width:100%;height:calc(100dvh - 70px);min-height:260px;max-height:none;aspect-ratio:auto;border:0;border-radius:0;background:#000}
+#detail.is-playing .body{max-width:1100px;margin:0 auto;padding:20px 22px 56px}
+#detail.is-playing .close{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+#detail.is-playing .body h2{font-size:1.25rem}
+#detail.is-playing #similar{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+@media(max-width:700px){
+  .ambient-posters{opacity:.17;mask-image:linear-gradient(90deg,#000 0%,transparent 38%,transparent 62%,#000 100%)}
+  .poster-float{width:clamp(68px,20vw,108px);opacity:.7}
+  .hero{border-radius:18px}
+  #detail.is-detail .media{height:62vh;min-height:360px}
+  #detail.is-detail .media img{object-position:center top}
+  #detail.is-detail .body{margin-top:-135px;padding:18px 18px max(48px,env(safe-area-inset-bottom))}
+  #detail.is-detail .body h2{font-size:clamp(1.8rem,8vw,2.8rem);padding-right:28px}
+  #detail.is-detail #similar{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #detail.is-detail .buttons button{flex:1 1 calc(50% - 10px);font-size:.83rem;padding-inline:10px}
+  #detail.is-playing .media iframe,#detail.is-playing .media video{height:calc(100dvh - 58px);min-height:230px}
+  #detail.is-playing .body{padding:16px 14px 42px}
+  #detail.is-playing #similar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){body::before,.poster-float,.brand i,.hero::after{animation:none!important;will-change:auto}}
+
+#detail.is-detail .media img.portrait-artwork{object-fit:contain;object-position:center center;background:radial-gradient(ellipse at center,#222b3e 0%,#090d16 72%);filter:drop-shadow(0 22px 48px #0009)}
