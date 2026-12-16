@@ -110,6 +110,15 @@ function drawList() {
       Object.assign(imageNode(m.posterPath, "", "w92", m.posterFallbackUrl), { className: "thumb" }),
       el("span", { textContent: `${m.title} (${m.year || "-"})${m.published === false ? " • Draft" : ""}` }),
       el("button", { className: "ghost", textContent: "Edit", onclick: () => { fillForm(m, m.id); tab("editor"); } }),
+      el("button", {
+        className: m.featured ? "pin-action is-pinned" : "pin-action",
+        textContent: m.featured ? "📌 Unpin" : "📍 Pin to Home",
+        title: m.featured ? "Remove from homepage featured area" : "Show in homepage featured area",
+        onclick: () => run(
+          () => updateDoc(doc(db, "movies", m.id), { featured: !m.featured, updatedAt: serverTimestamp() }),
+          m.featured ? "Removed from homepage pins." : "Pinned to homepage."
+        )
+      }),
       el("button", { textContent: "Delete", onclick: () => {
         if (confirm(`Are you sure you want to delete "${m.title}"?`)) run(() => deleteDoc(doc(db, "movies", m.id)), "Content deleted.");
       } }))));

@@ -46,3 +46,8 @@
 @keyframes panelReveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){.admin-page .admin-intro{padding:24px 22px;min-height:160px}.admin-page .admin-intro::before{right:-2%;top:-20px;font-size:190px}.admin-page .tabs{padding-bottom:12px}.admin-page .tabs button{padding:9px 11px;font-size:.77rem}.admin-page .site-link{font-size:.76rem;padding:8px 10px}.admin-page .top-row{gap:8px}}
 @media(prefers-reduced-motion:reduce){.admin-page::before,.admin-page::after,.admin-page .admin-intro::before,.admin-page .live-pill i,.admin-page [data-panel]{animation:none!important}.admin-page *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.admin-page .pin-action{border:1px solid #b6a4ff55;background:linear-gradient(120deg,#7064d52b,#22b8a52b);color:#d9d5ff;font-weight:800;white-space:nowrap}
+.admin-page .pin-action.is-pinned{border-color:#f4c96a88;background:linear-gradient(120deg,#f4c96a2b,#d78b252b);color:#ffe1a0}
+.admin-page .pin-action:hover{box-shadow:0 0 22px #9187ff30}
+@media(max-width:700px){.admin-page #list li{flex-wrap:wrap}.admin-page #list li span{flex:1 1 calc(100% - 70px)}}

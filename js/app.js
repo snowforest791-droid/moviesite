@@ -37,6 +37,13 @@ const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 const localizedType = (m) => lang === "my" ? (m.type === "tv" ? "ဇာတ်လမ်းတွဲ" : "ရုပ်ရှင်") : typeName(m);
 const catalogCard = (m, onClick) => {
   const node = card(m, onClick);
+  if (m.featured) {
+    node.append(el("span", {
+      className: "pin-ribbon",
+      textContent: "📌 " + (lang === "my" ? "ပင်ထိုးထားသည်" : "PINNED"),
+      "aria-label": lang === "my" ? "ပင်ထိုးထားသော အကြောင်းအရာ" : "Pinned title"
+    }));
+  }
   const badge = node.querySelector(".badge");
   if (badge) badge.textContent = localizedType(m);
   return node;
@@ -211,6 +218,8 @@ function drawHero() {
   if (!show) return;
   slide = (slide + featured.length) % featured.length;
   const m = featured[slide];
+  const heroTag = $("hero").querySelector(".tag");
+  if (heroTag) heroTag.textContent = lang === "my" ? "📌 ပင်ထိုးထားသော ရွေးချယ်မှု" : "📌 PINNED PICKS";
   $("heroImg").hidden = !(m.backdropPath || m.posterPath || m.posterFallbackUrl);
   setImageSource($("heroImg"), m.backdropPath || m.posterPath, "w1280", m.posterFallbackUrl);
   $("heroTitle").textContent = m.title;
@@ -453,8 +462,8 @@ $("clearProgress").onclick = () => { if (confirm(t("progressClear"))) { progress
 onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (snap) => {
   movies = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  const starred = movies.filter((m) => m.featured);
-  featured = (starred.length ? starred : movies).slice(0, 5);
+  const starred = movies.filter((m) => m.featured && m.published !== false);
+  featured = starred.slice(0, 5);
   drawAmbientPosters();
   fill($("genre"), [...new Set(movies.flatMap((m) => m.genres || []))].sort());
   fill($("year"), [...new Set(movies.map((m) => m.year).filter(Boolean))].sort().reverse());
