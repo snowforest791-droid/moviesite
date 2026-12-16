@@ -22,6 +22,7 @@ document.addEventListener("languagechange", () => {
     $("dShare").textContent = t("share");
     renderDetailSources(current);
   }
+  catalogPage = 1;
   render();
   drawContinue();
 });
@@ -31,7 +32,7 @@ document.addEventListener("languagechange", () => {
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-let movies = [], featured = [], slide = 0, view = "all", current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null, activeMedia = null, activeEpisode = null;
+let movies = [], featured = [], slide = 0, view = "all", catalogPage = 1, current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null, activeMedia = null, activeEpisode = null;
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 const localizedType = (m) => lang === "my" ? (m.type === "tv" ? "ဇာတ်လမ်းတွဲ" : "ရုပ်ရှင်") : typeName(m);
@@ -294,9 +295,18 @@ function render() {
     (!$("year").value || m.year === $("year").value));
   if ($("sort").value === "rating") found.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   if ($("sort").value === "name") found.sort((a, b) => a.title.localeCompare(b.title));
-  $("grid").replaceChildren(...found.map((m) => catalogCard(m, () => open(m))));
+  const pageSize = window.matchMedia("(max-width: 600px)").matches ? 12 : 24;
+  const totalPages = Math.max(1, Math.ceil(found.length / pageSize));
+  catalogPage = Math.min(catalogPage, totalPages);
+  const start = (catalogPage - 1) * pageSize;
+  $("grid").replaceChildren(...found.slice(start, start + pageSize).map((m) => catalogCard(m, () => open(m))));
   $("count").textContent = `${found.length} ${t("count")}`;
   $("status").textContent = found.length ? "" : t("empty");
+  const pager = $("catalogPagination");
+  pager.hidden = found.length <= pageSize;
+  $("pageInfo").textContent = `${catalogPage} / ${totalPages}`;
+  $("pagePrev").disabled = catalogPage <= 1;
+  $("pageNext").disabled = catalogPage >= totalPages;
   drawHero();
 }
 
@@ -414,13 +424,16 @@ $("tabs").onclick = (e) => {
   const button = e.target.closest("button");
   if (!button) return;
   view = button.dataset.view;
+  catalogPage = 1;
   [...$("tabs").children].forEach((b) => b.classList.toggle("active", b === button));
   updateHeading();
   render();
 };
 let searchTimer;
-$("search").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(render, 160); };
-["genre", "year", "sort"].forEach((id) => ($(id).onchange = render));
+$("search").oninput = () => { catalogPage = 1; clearTimeout(searchTimer); searchTimer = setTimeout(render, 160); };
+["genre", "year", "sort"].forEach((id) => ($(id).onchange = () => { catalogPage = 1; render(); }));
+$("pagePrev").onclick = () => { catalogPage = Math.max(1, catalogPage - 1); render(); $("grid").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("pageNext").onclick = () => { catalogPage += 1; render(); $("grid").scrollIntoView({ behavior: "smooth", block: "start" }); };
 $("prev").onclick = () => { slide--; drawHero(); };
 $("next").onclick = () => { slide++; drawHero(); };
 setInterval(() => {

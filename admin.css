@@ -51,3 +51,12 @@
 .admin-page .pin-action.is-pinned{border-color:#f4c96a88;background:linear-gradient(120deg,#f4c96a2b,#d78b252b);color:#ffe1a0}
 .admin-page .pin-action:hover{box-shadow:0 0 22px #9187ff30}
 @media(max-width:700px){.admin-page #list li{flex-wrap:wrap}.admin-page #list li span{flex:1 1 calc(100% - 70px)}}
+
+/* Sticky content save action and BingeAPI configuration */
+.admin-page .editor-savebar{position:sticky;top:8px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;margin:-4px -4px 18px;border:1px solid #9b9aff45;border-radius:16px;background:linear-gradient(110deg,rgba(19,28,45,.97),rgba(24,25,49,.97));box-shadow:0 12px 34px #0008;backdrop-filter:blur(16px)}
+.admin-page .editor-savebar h2{margin:3px 0 0;font-size:1.15rem}
+.admin-page .editor-save{min-width:150px;white-space:nowrap}
+.admin-page .binge-panel{display:grid;gap:10px;padding:15px;border:1px solid #8b85ff44;border-radius:15px;background:linear-gradient(125deg,#7772ff13,#36d6c212)}
+.admin-page .binge-panel p{margin:0;font-size:.82rem}
+.admin-page .binge-panel .checkline{display:flex;align-items:center;gap:10px}
+@media(max-width:600px){.admin-page .editor-savebar{top:4px;padding:10px}.admin-page .editor-save{min-width:118px;padding:10px;font-size:.8rem}}

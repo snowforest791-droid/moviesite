@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>Flickverse</title>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div id="ambientPosters" class="ambient-posters" aria-hidden="true"></div>
@@ -67,6 +67,11 @@
   <div class="heading"><h2 id="heading" data-t="discover">Discover</h2><span id="count" class="muted"></span></div>
   <p id="status" data-t="loading">Loading your library…</p>
   <section id="grid" class="grid"></section>
+  <nav id="catalogPagination" class="catalog-pagination" aria-label="Catalog pages" hidden>
+    <button id="pagePrev" class="ghost" type="button">← Previous</button>
+    <span id="pageInfo" aria-live="polite"></span>
+    <button id="pageNext" class="ghost" type="button">Next →</button>
+  </nav>
 </main>
 <dialog id="detail" class="detail-dialog" aria-label="Title details and video player">
   <div class="detail-nav" aria-label="Detail navigation">

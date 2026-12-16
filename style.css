@@ -159,3 +159,12 @@ body::before{content:"";position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .pin-ribbon{position:absolute;top:9px;right:8px;z-index:2;padding:4px 8px;border:1px solid #f4c96a88;border-radius:999px;background:linear-gradient(120deg,#f7d77be8,#c98c28e8);color:#211707;font-size:.62rem;font-weight:900;letter-spacing:.04em;box-shadow:0 5px 18px #0007;backdrop-filter:blur(8px)}
 .hero .tag::before{content:"📌 ";filter:drop-shadow(0 0 8px #f4b942)}
 @media(max-width:600px){.pin-ribbon{font-size:.55rem;padding:3px 6px;top:7px;right:6px}}
+
+/* Catalog pagination */
+.catalog-pagination{display:flex;align-items:center;justify-content:center;gap:16px;padding:26px 0 44px;color:var(--muted)}
+.catalog-pagination[hidden]{display:none!important}
+.catalog-pagination button{min-width:108px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:linear-gradient(120deg,#ffffff10,#ffffff05);color:var(--text);font-weight:800}
+.catalog-pagination button:disabled{opacity:.35;cursor:not-allowed}
+.catalog-pagination button:not(:disabled):hover{border-color:var(--accent);box-shadow:0 0 20px #d5a33b22}
+#grid{scroll-margin-top:90px}
+@media(max-width:600px){.catalog-pagination{gap:10px;padding:20px 0 32px}.catalog-pagination button{min-width:92px;padding:9px 10px;font-size:.8rem}}

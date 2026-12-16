@@ -453,6 +453,11 @@ function fillForm(m, id) {
   Object.entries(values).forEach(([k, v]) => ($(k).value = v ?? ""));
   $("fPublished").checked = m.published !== false;
   $("fFeatured").checked = !!m.featured;
+  $("fBingeEnabled").checked = !!m.bingeApiEnabled;
+  $("fBingeServers").value = Array.isArray(m.bingeServers) ? m.bingeServers.join(",") : (m.bingeServers || "");
+  $("bingeStatus").textContent = m.tmdbId ? "BingeAPI can be generated for this TMDB title." : "Select a TMDB title to enable BingeAPI. Manual titles need a TMDB ID.";
+  $("fBingeEnabled").disabled = !m.tmdbId;
+  $("fBingeServers").disabled = !m.tmdbId;
   $("fNotify").checked = !id || !!m.notifyPending;
   $("linkRows").replaceChildren(...(m.links?.length ? m.links : [{}]).map((l) => linkRow(l.label, l.url)));
   episodes = structuredClone(m.episodes || []);
@@ -577,7 +582,7 @@ $("movieForm").onsubmit = async (e) => {
   e.preventDefault();
   const trailer = $("fTrailer").value.trim();
   if (trailer && !youtubeId(trailer)) return say("Invalid YouTube trailer URL or video ID.");
-  const saveButton = $("movieForm").querySelector('button[type="submit"], button:not([type])');
+  const saveButton = $("movieForm").querySelector('button[type="submit"]');
   if (saveButton?.disabled) return;
   if (saveButton) saveButton.disabled = true;
   try {
@@ -595,10 +600,17 @@ $("movieForm").onsubmit = async (e) => {
     }
     const id = editing.id || (editing.anilistId ? anilistDocId(editing.anilistId) : editing.tmdbId ? docId(type, editing.tmdbId) : manualContentDocId(type, title, year));
     const published = $("fPublished").checked;
+    const bingeEnabled = $("fBingeEnabled").checked && !!editing.tmdbId;
+    const bingeServers = [...new Set($("fBingeServers").value.split(",").map((v) => v.trim()).filter(Boolean))];
+    const validBingeServers = new Set(["80","81","82","84","85","86","87","88","91","92","93","94","95"]);
+    if (bingeServers.some((v) => !validBingeServers.has(v))) throw new Error("Invalid BingeAPI server ID. Use the listed server IDs only.");
+    const bingeOrder = bingeServers.join(",");
+    const bingeMovieUrl = bingeEnabled && type === "movie" ? `https://bingeapi.st/embed/movie/${encodeURIComponent(editing.tmdbId)}${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
     await setDoc(doc(db, "movies", id), {
       tmdbId: editing.tmdbId || null, anilistId: editing.anilistId || null, malId: editing.malId || null,
       metaSource: editing.anilistId ? "anilist" : editing.tmdbId ? "tmdb" : $("metaSource").value,
       imdbId: editing.imdbId || "", type, published,
+      bingeApiEnabled: bingeEnabled, bingeServers: bingeServers,
       title, year, rating: +$("fRating").value || 0,
       releaseStatus: $("fRelease").value,
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
@@ -612,18 +624,20 @@ $("movieForm").onsubmit = async (e) => {
         const automatic = editing.anilistId
           ? (type === "movie" ? [{ label: "Yenime", url: yenimeUrl(editing.anilistId, 1) }] : [])
           : editing.tmdbId ? [{ label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
-        return [...automatic, ...manual.filter((l) => l.url !== automatic[0]?.url)];
+        const binge = bingeEnabled && type === "movie" ? [{ label: "BingeAPI", url: bingeMovieUrl }] : [];
+        return [...automatic, ...binge, ...manual.filter((l) => l.url !== automatic[0]?.url && l.url !== bingeMovieUrl)];
       })(),
       episodes: type === "tv" ? episodes.map((ep) => {
         const automatic = editing.anilistId
           ? { label: "Yenime", url: yenimeUrl(editing.anilistId, ep.number) }
           : editing.tmdbId ? { label: "KeepFast", url: keepFastUrl("tv", editing.tmdbId, ep.season, ep.number) } : null;
         const manual = (ep.links || []).filter((l) => l.url !== automatic?.url &&
-          !(editing.anilistId && l.label === "Yenime") && !(editing.tmdbId && l.label === "KeepFast"));
+          !(editing.anilistId && l.label === "Yenime") && !(editing.tmdbId && l.label === "KeepFast") && l.label !== "BingeAPI");
+        const bingeUrl = bingeEnabled ? `https://bingeapi.st/embed/tv/${encodeURIComponent(editing.tmdbId)}/${Math.max(1, Number(ep.season)||1)}/${Math.max(1, Number(ep.number)||1)}${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
         return {
           ...ep,
           subtitleUrl: ep.subtitleUrl || openSubtitlesSearchUrl(title, year, ep.season, ep.number),
-          links: [...(automatic ? [automatic] : []), ...manual]
+          links: [...(automatic ? [automatic] : []), ...(bingeUrl ? [{ label: "BingeAPI", url: bingeUrl }] : []), ...manual]
         };
       }) : [],
       featured: $("fFeatured").checked,

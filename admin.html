@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=13">
-<link rel="stylesheet" href="admin.css?v=2">
+<link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body class="admin-page">
 <header class="top">
@@ -58,7 +58,7 @@
       <input id="query" type="search" placeholder="Search for a movie or series..." autocomplete="off">
       <div id="results" class="grid small"></div>
       <form id="movieForm">
-        <h2 id="formTitle">Add New Title</h2>
+        <div class="editor-savebar"><div><span class="eyebrow">CONTENT ACTION</span><h2 id="formTitle">Add New Title</h2></div><button class="primary editor-save" type="submit">💾 Save Content</button></div>
         <label>Title<input id="fTitle" required></label>
         <div class="two">
           <label>Content Type<select id="fType"><option value="movie">Movie</option><option value="tv">Series</option></select></label>
@@ -82,7 +82,15 @@
         <p id="subtitleUploadStatus" class="muted" aria-live="polite">Upload a subtitle file to R2 and fill its URL automatically.</p>
         <p class="muted">You can also enter an OpenSubtitles search URL. A search URL does not automatically download a subtitle file.</p>
         <h3>Streaming Servers</h3>
-        <p class="muted">TMDB titles keep the existing KeepFast auto-link. AniList titles generate the configured anime player link for movies and each episode. You can also add your own HTTPS URL or iframe embed code.</p>
+        <p class="muted">Choose the player(s) to save with this title. KeepFast auto-link remains available. BingeAPI supports TMDB / IMDb IDs for movies and TV episodes.</p>
+        <div class="binge-panel">
+          <label class="checkline"><input type="checkbox" id="fBingeEnabled"> Enable BingeAPI iframe</label>
+          <label>Preferred BingeAPI server order
+            <input id="fBingeServers" type="text" placeholder="80,87,94 (leave blank for automatic order)">
+          </label>
+          <p class="muted">Server IDs: Sirius 80 · Aldebaran 81 · Fomalhaut 82 · Wezen 84 · Markab 85 · Vega 86 · Yildun 87 · Nashira 88 · Ogma 91 · Botein 92 · Mira 93 · Tarazed 94 · Regulus 95</p>
+          <p class="muted" id="bingeStatus">BingeAPI link will be generated automatically for TMDB-linked content.</p>
+        </div>
         <div id="linkRows"></div>
         <button type="button" id="addLink" class="ghost">+ Link</button>
         <div id="episodeBox" hidden>
@@ -98,7 +106,6 @@
         <label><input type="checkbox" id="fPublished" checked> Publish on website (unchecked = Draft)</label>
         <label><input type="checkbox" id="fFeatured"> 📌 Pin to Home (show in Featured area)</label>
         <label><input type="checkbox" id="fNotify" checked> Send notification when published</label>
-        <button class="primary">Save Content</button>
         <button type="button" id="resetBtn" class="ghost">Reset Form</button>
       </form>
     </section>
