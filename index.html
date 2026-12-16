@@ -9,24 +9,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>Flickverse</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="./"><i>▶</i><b>Flickverse<small>MOVIES &amp; SERIES</small></b></a>
-    <input id="search" type="search" placeholder="Search movies and series..." aria-label="Search movies and series">
+    <input id="search" type="search" placeholder="Search movies and series..." aria-label="Search movies and series" data-ph="search" data-aria="search">
     <div class="actions">
-      <button id="themeBtn" class="icon" title="Change appearance" aria-label="Change appearance">◐</button>
-      <button id="notifyBtn" class="icon" title="Enable notifications" aria-label="Enable notifications">🔔</button>
+      <button id="themeBtn" class="icon" title="Change appearance" aria-label="Change appearance" data-title="theme" data-aria="theme">◐</button>
+      <button id="notifyBtn" class="icon" title="Enable notifications" aria-label="Enable notifications" data-title="notify" data-aria="notify">🔔</button>
+      <button id="langBtn" class="language-toggle" type="button" aria-label="Switch to Burmese" title="Switch to Burmese">မြန်မာ</button>
     </div>
   </div>
   <nav class="wrap tabs" id="tabs">
-    <button data-view="all" class="active">⌂ Home</button>
-    <button data-view="movie">🎬 Movies</button>
-    <button data-view="tv">📺 Series</button>
-    <button data-view="list">♥ My List</button>
-    <button data-view="later">🕒 Watch Later</button>
+    <button data-view="all" class="active" data-t="home">⌂ Home</button>
+    <button data-view="movie" data-t="movies">🎬 Movies</button>
+    <button data-view="tv" data-t="series">📺 Series</button>
+    <button data-view="list" data-t="list">♥ My List</button>
+    <button data-view="later" data-t="later">🕒 Watch Later</button>
   </nav>
 </header>
 <main class="wrap">
@@ -36,12 +37,12 @@
   <section id="hero" class="hero" hidden>
     <img id="heroImg" alt="">
     <div class="hero-content">
-      <div class="tag">● NOW SHOWING</div>
+      <div class="tag" data-t="showing">● NOW SHOWING</div>
       <div>
         <p id="heroMeta" class="meta"></p>
         <h1 id="heroTitle"></h1>
         <p id="heroText" class="clamp"></p>
-        <button id="heroOpen" class="primary">▶ View details</button>
+        <button id="heroOpen" class="primary" data-t="details">▶ View details</button>
       </div>
       <div class="hero-bottom">
         <div id="pips" class="pips"></div>
@@ -50,56 +51,56 @@
     </div>
   </section>
   <section id="continueSection" class="continue-section" hidden>
-    <div class="heading"><h2>Continue Watching</h2><button id="clearProgress" class="ghost">Clear history</button></div>
+    <div class="heading"><h2 data-t="continueWatching">Continue Watching</h2><button id="clearProgress" class="ghost" data-t="clearHistory">Clear history</button></div>
     <div id="continueGrid" class="grid small"></div>
   </section>
   <div class="filters">
-    <select id="genre"><option value="">All genres</option></select>
-    <select id="year"><option value="">All years</option></select>
+    <select id="genre"><option value="" data-t="allGenres">All genres</option></select>
+    <select id="year"><option value="" data-t="allYears">All years</option></select>
     <select id="sort">
-      <option value="new">Newest</option>
-      <option value="rating">Top rated</option>
-      <option value="name">Name A–Z</option>
+      <option value="new" data-t="newest">Newest</option>
+      <option value="rating" data-t="topRated">Top rated</option>
+      <option value="name" data-t="az">Name A–Z</option>
     </select>
   </div>
-  <div class="heading"><h2 id="heading">Discover</h2><span id="count" class="muted"></span></div>
-  <p id="status">Loading your library…</p>
+  <div class="heading"><h2 id="heading" data-t="discover">Discover</h2><span id="count" class="muted"></span></div>
+  <p id="status" data-t="loading">Loading your library…</p>
   <section id="grid" class="grid"></section>
 </main>
 <dialog id="detail">
-  <button class="round close" id="closeBtn" type="button" aria-label="Close player">✕</button>
+  <button class="round close" id="closeBtn" type="button" aria-label="Close player" data-aria="closePlayer">✕</button>
   <div id="media" class="media"></div>
   <div class="body">
     <h2 id="dTitle"></h2>
     <p id="dMeta" class="meta"></p>
     <div class="buttons">
-      <button id="dTrailer" class="primary">▶ Trailer</button>
+      <button id="dTrailer" class="primary" data-t="trailer">▶ Trailer</button>
       <button id="dList" class="ghost"></button>
       <button id="dLater" class="ghost"></button>
-      <button id="dShare" class="ghost">↗ Share</button>
+      <button id="dShare" class="ghost" data-t="share">↗ Share</button>
     </div>
     <p id="dOverview"></p>
     <p id="dReview" class="notice" hidden></p>
     <div id="dLinks" class="links"></div>
     <div id="dEpisodes"></div>
-    <h3 id="simHead">You May Also Like</h3>
+    <h3 id="simHead" data-t="similar">You May Also Like</h3>
     <div id="similar" class="grid small"></div>
   </div>
 </dialog>
 <div id="toast" hidden></div>
 <footer>
   <details class="contact">
-    <summary>✉️ Contact / Request a title</summary>
+    <summary data-t="contact">✉️ Contact / Request a title</summary>
     <form id="contactForm">
-      <input id="cName" placeholder="Your name" required maxlength="60">
-      <textarea id="cText" placeholder="Your message" required maxlength="1000" rows="3"></textarea>
-      <button class="primary">Send</button>
+      <input id="cName" placeholder="Your name" data-ph="name" required maxlength="60">
+      <textarea id="cText" placeholder="Your message" data-ph="message" required maxlength="1000" rows="3"></textarea>
+      <button class="primary" data-t="send">Send</button>
     </form>
   </details>
   <b id="footName">Flickverse</b><br>
-  This product uses the TMDB API but is not endorsed or certified by TMDB.
+  <span data-t="tmdbDisclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
 </footer>
 <script src="config.js?v=8"></script>
-<script type="module" src="js/app.js?v=11"></script>
+<script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>

@@ -4,35 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Control Panel</title>
+<title>Flickverse Admin Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="admin.css?v=1">
 </head>
-<body>
+<body class="admin-page">
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="./"><i>✦</i><b>Studio Console<small>MOVIE PLATFORM / ADMIN</small></b></a>
-    <a href="./">Website ကြည့်ရန်</a>
-    <button id="logoutBtn" class="ghost" hidden>ထွက်မည်</button>
+    <a class="site-link" href="./">View Website ↗</a>
+    <button id="logoutBtn" class="ghost" hidden>Sign out</button>
   </div>
   <nav class="wrap tabs" id="tabs" hidden>
     <button data-tab="overview" class="active">📊 Overview</button>
-    <button data-tab="editor">➕ ထည့်/ပြင်</button>
-    <button data-tab="library">🗂 စာရင်း</button>
-    <button data-tab="announce">📢 ကြေညာ/ကြော်ငြာ</button>
+    <button data-tab="editor">✚ Content Editor</button>
+    <button data-tab="library">▤ Content Library</button>
+    <button data-tab="announce">◉ Announcements</button>
     <button data-tab="inbox">✉️ Inbox</button>
     <button data-tab="keepfast">⚡ KeepFast API</button>
     <button data-tab="settings">⚙️ Settings</button>
   </nav>
 </header>
 <main class="wrap admin-main">
-  <div class="admin-intro"><div><span class="eyebrow">WORKSPACE / CONTROL CENTER</span><h1>Content Studio</h1><p>Manage your movies, series, streaming sources and website experience.</p></div><div class="live-pill"><i></i> SYSTEM ONLINE</div></div>
+  <div class="admin-intro"><div><span class="eyebrow">WORKSPACE / CONTROL CENTER</span><h1>Content Studio</h1><p>Manage your library, streaming sources, notifications and website experience.</p></div><div class="live-pill"><i></i> ALL SYSTEMS OPERATIONAL</div></div>
   <form id="loginForm">
     <input id="email" type="email" placeholder="Email" required>
     <input id="password" type="password" placeholder="Password" required>
-    <button class="primary">ဝင်မည်</button>
+    <button class="primary">Sign in to dashboard</button>
   </form>
   <p id="status"></p>
 
@@ -51,85 +52,85 @@
             <option value="anilist">AniList — Anime Movies / Series</option>
           </select>
         </label>
-        <div class="muted metadata-source-note" id="metaSourceNote">TMDB မှ ရှာဖွေပါမည်။ TMDB API Key လိုအပ်ပါသည်။</div>
+        <div class="muted metadata-source-note" id="metaSourceNote">Search TMDB titles. A TMDB API key is required.</div>
       </div>
-      <h3 id="searchHeading">TMDB မှ ရှာရန်</h3>
-      <input id="query" type="search" placeholder="Movie / Series အမည် ရိုက်ပါ..." autocomplete="off">
+      <h3 id="searchHeading">Search TMDB</h3>
+      <input id="query" type="search" placeholder="Search for a movie or series..." autocomplete="off">
       <div id="results" class="grid small"></div>
       <form id="movieForm">
-        <h2 id="formTitle">အသစ်ထည့်ရန်</h2>
-        <label>အမည်<input id="fTitle" required></label>
+        <h2 id="formTitle">Add New Title</h2>
+        <label>Title<input id="fTitle" required></label>
         <div class="two">
-          <label>အမျိုးအစား<select id="fType"><option value="movie">Movie</option><option value="tv">Series</option></select></label>
-          <label>ခုနှစ်<input id="fYear"></label>
+          <label>Content Type<select id="fType"><option value="movie">Movie</option><option value="tv">Series</option></select></label>
+          <label>Release Year<input id="fYear"></label>
           <label>Rating<input id="fRating" type="number" step="0.1" min="0" max="10"></label>
           <label>Status<select id="fRelease"><option value="">-</option><option>Ongoing</option><option>Completed</option><option>Coming Soon</option></select></label>
         </div>
-        <label>Genre (comma ခြားပါ)<input id="fGenres"></label>
-        <label>ဇာတ်လမ်းအကျဉ်း<textarea id="fOverview" rows="4"></textarea></label>
-        <label>ကိုယ်ပိုင်အညွှန်း / Review<textarea id="fReview" rows="3"></textarea></label>
-        <label>Poster (TMDB path သို့ URL)<input id="fPoster" placeholder="TMDB path ဥပမာ /abc123.jpg သို့မဟုတ် image URL"></label>
-        <label>R2 Poster Fallback URL<input id="fPosterFallback" type="url" placeholder="Upload လုပ်ပြီးနောက် အလိုအလျောက်ဖြည့်ပါမည်"></label>
-        <label>R2 သို့ Fallback Poster တင်ရန်<input id="fPosterFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+        <label>Genres (comma-separated)<input id="fGenres"></label>
+        <label>Overview<textarea id="fOverview" rows="4"></textarea></label>
+        <label>Custom Review<textarea id="fReview" rows="3"></textarea></label>
+        <label>Poster (TMDB path or URL)<input id="fPoster" placeholder="TMDB path such as /abc123.jpg or an image URL"></label>
+        <label>R2 Poster Fallback URL<input id="fPosterFallback" type="url" placeholder="Filled automatically after upload"></label>
+        <label>Upload Fallback Poster to R2<input id="fPosterFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
         <button type="button" id="uploadPosterBtn" class="ghost">☁️ Upload Poster to R2</button>
-        <p id="r2UploadStatus" class="muted" aria-live="polite">R2 upload Worker ကို configure လုပ်ပြီးမှ အသုံးပြုနိုင်ပါမည်။</p>
+        <p id="r2UploadStatus" class="muted" aria-live="polite">Configure the R2 upload Worker to enable poster uploads.</p>
         <label>Backdrop<input id="fBackdrop"></label>
-        <label>Trailer (YouTube link သို့ ID - အလိုလိုဝင်ပါသည်)<input id="fTrailer"></label>
-        <label>English Subtitle URL<input id="fSubtitleUrl" type="url" placeholder="Subtitle ဖိုင် URL သို့ OpenSubtitles ရှာဖွေရေး URL"></label>
-        <label>Subtitle ဖိုင်တင်ရန် (.srt / .vtt / .ass / .ssa)<input id="fSubtitleFile" type="file" accept=".srt,.vtt,.ass,.ssa,text/plain,text/vtt"></label>
+        <label>Trailer (YouTube URL or video ID)<input id="fTrailer"></label>
+        <label>English Subtitle URL<input id="fSubtitleUrl" type="url" placeholder="Subtitle file URL or OpenSubtitles search URL"></label>
+        <label>Upload Subtitle File (.srt / .vtt / .ass / .ssa)<input id="fSubtitleFile" type="file" accept=".srt,.vtt,.ass,.ssa,text/plain,text/vtt"></label>
         <button type="button" id="uploadSubtitleBtn" class="ghost">☁️ Upload Subtitle to R2</button>
-        <p id="subtitleUploadStatus" class="muted" aria-live="polite">Subtitle ဖိုင်ကို R2 သို့တင်ပြီး URL ကို အလိုအလျောက်ဖြည့်နိုင်ပါသည်။</p>
-        <p class="muted">OpenSubtitles URL ကိုလည်း ကိုယ်တိုင်ထည့်နိုင်ပါတယ်။ Search URL သည် subtitle ဖိုင်ကို အလိုအလျောက်ဒေါင်းလုဒ်လုပ်ပေးခြင်း မဟုတ်ပါ။</p>
+        <p id="subtitleUploadStatus" class="muted" aria-live="polite">Upload a subtitle file to R2 and fill its URL automatically.</p>
+        <p class="muted">You can also enter an OpenSubtitles search URL. A search URL does not automatically download a subtitle file.</p>
         <h3>Streaming Servers</h3>
-        <p class="muted">TMDB ရွေးထားပါက KeepFast Link ကို အလိုအလျောက်ထည့်ပေးပါမည်။ AniList ရွေးထားပါက Anime Movie အတွက် Yenime Link တစ်ခု၊ Series အတွက် Episode တစ်ပိုင်းချင်းစီ Yenime Link ကို အလိုအလျောက်ထည့်ပေးပါမည်။ ကိုယ်ပိုင် HTTPS URL သို့ iframe HTML code ကိုလည်း ထည့်နိုင်ပါသည်။</p>
+        <p class="muted">TMDB titles keep the existing KeepFast auto-link. AniList titles generate the configured anime player link for movies and each episode. You can also add your own HTTPS URL or iframe embed code.</p>
         <div id="linkRows"></div>
         <button type="button" id="addLink" class="ghost">+ Link</button>
         <div id="episodeBox" hidden>
-          <h3>Episode များ</h3>
-          <p id="anilistEpisodeNote" class="muted" hidden>AniList Anime ကို Season 1 အဖြစ်ထည့်ပြီး Episode နံပါတ်အလိုက် Yenime Link ကို ထုတ်ပေးပါမည်။ Season/Part သီးခြား Anime များကို AniList entry သီးခြားစီ ထည့်ပါ။</p>
+          <h3>Episodes</h3>
+          <p id="anilistEpisodeNote" class="muted" hidden>AniList anime is stored as Season 1 with an automatically generated link for each episode. Add separate AniList entries for separate seasons or parts.</p>
           <div class="two">
             <input id="season" type="number" min="1" value="1" placeholder="Season">
-            <button type="button" id="loadSeason" class="ghost">TMDB မှ Season ယူမည်</button>
+            <button type="button" id="loadSeason" class="ghost">Load Season from TMDB</button>
           </div>
           <div id="episodes"></div>
-          <button type="button" id="addEpisode" class="ghost">+ Episode ကိုယ်တိုင်ထည့်</button>
+          <button type="button" id="addEpisode" class="ghost">+ Add Episode Manually</button>
         </div>
-        <label><input type="checkbox" id="fPublished" checked> Website မှာ ပြမည် (ဖြုတ်ထားရင် Draft)</label>
-        <label><input type="checkbox" id="fFeatured"> အပေါ်ဆုံး slide မှာ ပြမည်</label>
-        <label><input type="checkbox" id="fNotify" checked> Notification ပို့မည်</label>
-        <button class="primary">သိမ်းမည်</button>
-        <button type="button" id="resetBtn" class="ghost">ရှင်းမည်</button>
+        <label><input type="checkbox" id="fPublished" checked> Publish on website (unchecked = Draft)</label>
+        <label><input type="checkbox" id="fFeatured"> Feature on homepage slider</label>
+        <label><input type="checkbox" id="fNotify" checked> Send notification when published</label>
+        <button class="primary">Save Content</button>
+        <button type="button" id="resetBtn" class="ghost">Reset Form</button>
       </form>
     </section>
 
     <section data-panel="library" hidden>
       <div class="section-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h2>Content Library</h2></div><span id="libraryCount" class="muted"></span></div>
-      <div class="library-tools"><input id="libSearch" type="search" placeholder="စာရင်းထဲ ရှာရန်..."><select id="libGenre"><option value="">Genre အားလုံး</option></select><select id="libYear"><option value="">Year အားလုံး</option></select><select id="libType"><option value="">အမျိုးအစားအားလုံး</option><option value="movie">Movies</option><option value="tv">Series</option></select></div>
+      <div class="library-tools"><input id="libSearch" type="search" placeholder="Search saved content..."><select id="libGenre"><option value="">All Genres</option></select><select id="libYear"><option value="">All Years</option></select><select id="libType"><option value="">All Types</option><option value="movie">Movies</option><option value="tv">Series</option></select></div>
       <ul id="list"></ul>
     </section>
 
     <section data-panel="announce" hidden>
       <div class="section-heading"><div><span class="eyebrow">COMMUNICATION</span><h2>Announcements & Notifications</h2></div></div>
       <form id="siteForm">
-        <h2>Website အမည်၊ ကြေညာချက်နဲ့ ကြော်ငြာ</h2>
-        <label>Website အမည် / Brand Name<input id="sName" placeholder="ဥပမာ - My Cinema, Aung Movie, Movie Hub" maxlength="40"></label>
-        <label>ကြေညာချက် (အလွတ်ထားရင် မပြ)<textarea id="sAnnounce" rows="2"></textarea></label>
-        <label>ကြော်ငြာစာ<input id="sAdText"></label>
-        <label>ကြော်ငြာ link<input id="sAdLink" type="url" placeholder="https://..."></label>
+        <h2>Website Branding & Messages</h2>
+        <label>Website Name / Brand Name<input id="sName" placeholder="For example: My Cinema, Aung Movie, Movie Hub" maxlength="40"></label>
+        <label>Announcement (leave empty to hide)<textarea id="sAnnounce" rows="2"></textarea></label>
+        <label>Ad Text<input id="sAdText"></label>
+        <label>Ad Link<input id="sAdLink" type="url" placeholder="https://..."></label>
         <h3>Appearance & Seasonal Experience</h3>
         <div class="two">
           <label>Website Theme<select id="sTheme"><option value="midnight">Midnight Cinema</option><option value="light">Light Studio</option><option value="ocean">Ocean Blue</option><option value="emerald">Emerald Night</option><option value="burgundy">Burgundy Premiere</option></select></label>
           <label class="toggle-label"><input type="checkbox" id="sChristmas"> Enable Christmas mode (snow &amp; trees)</label>
         </div>
-        <p class="muted">Christmas decorations are shown on the public website only. Turn them off anytime from this panel.</p>
-        <button class="primary">သိမ်းမည်</button>
+        <p class="muted">Seasonal decorations appear on the public website only. You can disable them here at any time.</p>
+        <button class="primary">Save Website Settings</button>
       </form>
       <form id="pushForm">
-        <h2>Notification စာ ပို့ရန်</h2>
-        <input id="pTitle" placeholder="ခေါင်းစဉ်" required maxlength="80">
-        <input id="pBody" placeholder="အကြောင်းအရာ" required maxlength="200">
-        <button class="primary">ပို့ရန် တန်းစီမည်</button>
-        <p class="muted">GitHub Actions က ၁၅ မိနစ်ခန့်အတွင်း ပို့ပါမည်။</p>
+        <h2>Send a Push Notification</h2>
+        <input id="pTitle" placeholder="Notification title" required maxlength="80">
+        <input id="pBody" placeholder="Notification message" required maxlength="200">
+        <button class="primary">Queue Notification</button>
+        <p class="muted">GitHub Actions processes queued notifications approximately every 15 minutes.</p>
       </form>
     </section>
 
@@ -137,9 +138,9 @@
 
     <section data-panel="keepfast" hidden>
       <div class="section-heading"><div><span class="eyebrow">KEEPFAST INTEGRATION</span><h2>Latest Movies & TV Import</h2></div></div>
-      <p class="muted">KeepFast Latest API မှ နောက်ဆုံးထွက်စာရင်းကို ရယူပြီး ရွေးချယ်ထားတာတွေကို Draft အဖြစ် Import လုပ်နိုင်ပါတယ်။ Import ပြီးမှ Publish လုပ်ပါ။</p>
+      <p class="muted">Fetch the latest titles from KeepFast and import selected entries as drafts. Review each entry in your library before publishing.</p>
       <div class="two"><label>Content Type<select id="kfType"><option value="movies">Latest Movies</option><option value="tv">Latest TV</option></select></label><label>Page<input id="kfPage" type="number" min="1" value="1"></label></div>
-      <div class="buttons"><button type="button" class="primary" id="kfFetch">Latest API မှ ရယူမည်</button><button type="button" class="ghost" id="kfPrev">Previous</button><button type="button" class="ghost" id="kfNext">Next</button></div>
+      <div class="buttons"><button type="button" class="primary" id="kfFetch">Fetch Latest</button><button type="button" class="ghost" id="kfPrev">Previous</button><button type="button" class="ghost" id="kfNext">Next</button></div>
       <p id="kfStatus" class="muted"></p><div id="kfResults" class="grid small"></div>
     </section>
 
@@ -149,32 +150,32 @@
         <h2>KeepFast Player Defaults</h2>
         <div class="two">
           <label>Player Color<input id="kfColor" value="ff3d00" maxlength="6" placeholder="ff3d00"></label>
-          <label>Subtitle Language<input id="kfSub" placeholder="ဥပမာ en, my, es"></label>
-          <label>Autoplay<select id="kfAutoplay"><option value="0">ပိတ်ထားမည်</option><option value="1">ဖွင့်မည်</option></select></label>
-          <label>Auto Next<select id="kfAutonext"><option value="1">ဖွင့်မည်</option><option value="0">ပိတ်ထားမည်</option></select></label>
-          <label>Player Title<select id="kfTitle"><option value="false">ဖျောက်မည်</option><option value="true">ပြမည်</option></select></label>
-          <label>Poster<select id="kfPoster"><option value="true">ပြမည်</option><option value="false">ဖျောက်မည်</option></select></label>
-          <label>Next Episode Button<select id="kfNextButton"><option value="1">ပြမည်</option><option value="0">မပြ</option></select></label>
+          <label>Subtitle Language<input id="kfSub" placeholder="For example: en, my, es"></label>
+          <label>Autoplay<select id="kfAutoplay"><option value="0">Off</option><option value="1">On</option></select></label>
+          <label>Auto Next<select id="kfAutonext"><option value="1">On</option><option value="0">Off</option></select></label>
+          <label>Player Title<select id="kfTitle"><option value="false">Hide</option><option value="true">Show</option></select></label>
+          <label>Poster<select id="kfPoster"><option value="true">Show</option><option value="false">Hide</option></select></label>
+          <label>Next Episode Button<select id="kfNextButton"><option value="1">Show</option><option value="0">Hide</option></select></label>
         </div>
-        <button class="primary">Player Settings သိမ်းမည်</button>
-        <p class="muted">ဤ Setting များသည် KeepFast iframe URL တွင် Parameter အဖြစ် ထည့်ပေးပါမည်။ KeepFast က လက်ခံသည့် option များသာ အကျိုးသက်ရောက်ပါမည်။</p>
+        <button class="primary">Save Player Settings</button>
+        <p class="muted">These options are added to KeepFast iframe URLs. Only options supported by KeepFast will take effect.</p>
       </form>
       <form id="integrationForm">
         <h2>Cloudflare R2 Connection</h2>
-        <p class="muted">Poster / Subtitle upload Worker ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</p>
-        <button type="button" class="ghost" id="workerHealthBtn">R2 Worker စစ်ဆေးမည်</button>
-        <p id="workerHealthStatus" class="muted" aria-live="polite">မစစ်ဆေးရသေးပါ။</p>
+        <p class="muted">Check the connection to the Poster and Subtitle upload Worker.</p>
+        <button type="button" class="ghost" id="workerHealthBtn">Check R2 Worker</button>
+        <p id="workerHealthStatus" class="muted" aria-live="polite">Not checked yet.</p>
       </form>
       <form id="keyForm">
         <h2>TMDB</h2>
-        <input id="tmdbKey" type="password" placeholder="API Key သို့ Read Access Token" autocomplete="off">
-        <button class="primary">သိမ်းမည်</button>
-        <p class="muted">Admin ပဲ ဖတ်လို့ရတဲ့နေရာမှာ သိမ်းပါတယ်။ တစ်ခါထည့်ရင် စက်တိုင်းမှာ သုံးနိုင်ပါတယ်။</p>
+        <input id="tmdbKey" type="password" placeholder="API key or Read Access Token" autocomplete="off">
+        <button class="primary">Save API Key</button>
+        <p class="muted">The key is stored in an admin-only Firestore document and can be used from your other devices.</p>
       </form>
     </section>
   </div>
 </main>
 <script src="config.js?v=8"></script>
-<script type="module" src="js/admin.js?v=9"></script>
+<script type="module" src="js/admin.js?v=12"></script>
 </body>
 </html>

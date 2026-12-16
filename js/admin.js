@@ -12,13 +12,13 @@ let items = [], editing = null, episodes = [], stops = [], timer, searchNo = 0, 
 // Error ဖြစ်ရင် မြင်ရအောင်
 const run = async (task, done) => {
   try { await task(); if (done) say(done); }
-  catch (err) { console.error(err); say("မအောင်မြင်ပါ: " + (err.code || err.message)); }
+  catch (err) { console.error(err); say("Action failed: " + (err.code || err.message)); }
 };
 
 /* ---------- Login ---------- */
 $("loginForm").onsubmit = (e) => {
   e.preventDefault();
-  say("ဝင်နေပါသည်...");
+  say("Signing in...");
   run(() => signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value), "");
 };
 $("logoutBtn").onclick = () => signOut(auth);
@@ -31,7 +31,7 @@ onAuthStateChanged(auth, (user) => {
   if (user) start();
 });
 
-const fail = (err) => say("Data ဖတ်မရပါ (" + err.code + ")။ Firestore rules နဲ့ admin UID ကို စစ်ပါ။");
+const fail = (err) => say("Could not load data (" + err.code + "). Check Firestore rules and the admin UID.");
 
 function start() {
   stops.push(onSnapshot(query(collection(db, "movies"), orderBy("createdAt", "desc")), (snap) => {
@@ -48,8 +48,8 @@ function start() {
       const m = d.data();
       return el("li", {},
         el("span", {}, el("strong", { textContent: m.name }), el("br"), m.text),
-        el("button", { textContent: "ဖျက်", onclick: () => run(() => deleteDoc(d.ref)) }));
-    }) : [el("li", { textContent: "စာ မရှိသေးပါ" })]));
+        el("button", { textContent: "Delete", onclick: () => run(() => deleteDoc(d.ref)) }));
+    }) : [el("li", { textContent: "No messages yet." })]));
   }, fail));
   run(async () => {
     $("tmdbKey").value = (await getDoc(doc(db, "private", "tmdb"))).data()?.key || "";
@@ -82,12 +82,12 @@ $("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) tab(b.
 function drawStats() {
   const count = (fn) => items.filter(fn).length;
   $("stats").replaceChildren(...[
-    ["စုစုပေါင်း", items.length],
+    ["Total Titles", items.length],
     ["Movies", count((m) => m.type !== "tv")],
     ["Series", count((m) => m.type === "tv")],
     ["Draft", count((m) => m.published === false)],
-    ["Slide မှာပြ", count((m) => m.featured)],
-    ["Link မရှိသေး", count((m) => !m.links?.length && !m.episodes?.some((x) => x.links?.length))]
+    ["Featured", count((m) => m.featured)],
+    ["Missing Links", count((m) => !m.links?.length && !m.episodes?.some((x) => x.links?.length))]
   ].map(([label, n]) => el("div", {}, el("b", { textContent: n }), el("span", { textContent: label }))));
 }
 
@@ -109,9 +109,9 @@ function drawList() {
     el("li", {},
       Object.assign(imageNode(m.posterPath, "", "w92", m.posterFallbackUrl), { className: "thumb" }),
       el("span", { textContent: `${m.title} (${m.year || "-"})${m.published === false ? " • Draft" : ""}` }),
-      el("button", { className: "ghost", textContent: "ပြင်", onclick: () => { fillForm(m, m.id); tab("editor"); } }),
-      el("button", { textContent: "ဖျက်", onclick: () => {
-        if (confirm(`"${m.title}" ကို ဖျက်မှာ သေချာပါသလား?`)) run(() => deleteDoc(doc(db, "movies", m.id)), "ဖျက်ပြီးပါပြီ");
+      el("button", { className: "ghost", textContent: "Edit", onclick: () => { fillForm(m, m.id); tab("editor"); } }),
+      el("button", { textContent: "Delete", onclick: () => {
+        if (confirm(`Are you sure you want to delete "${m.title}"?`)) run(() => deleteDoc(doc(db, "movies", m.id)), "Content deleted.");
       } }))));
 }
 ["libSearch", "libGenre", "libYear", "libType"].forEach((id) => $(id).addEventListener("input", drawList));
@@ -119,7 +119,7 @@ function drawList() {
 /* ---------- TMDB ---------- */
 async function tmdb(path, params = {}) {
   const key = $("tmdbKey").value.trim();
-  if (!key) throw new Error("Settings မှာ TMDB key အရင်ထည့်ပါ");
+  if (!key) throw new Error("Add your TMDB key in Settings first.");
   const url = new URL("https://api.themoviedb.org/3/" + path);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   const options = {};
@@ -162,11 +162,11 @@ function updateSearchMode() {
   clearTimeout(timer);
   const source = $("metaSource").value;
   const isAniList = source === "anilist";
-  $("searchHeading").textContent = isAniList ? "AniList မှ Anime ရှာရန်" : "TMDB မှ ရှာရန်";
-  $("query").placeholder = isAniList ? "Anime Movie / Series အမည် ရိုက်ပါ..." : "Movie / Series အမည် ရိုက်ပါ...";
+  $("searchHeading").textContent = isAniList ? "Search AniList Anime" : "Search TMDB";
+  $("query").placeholder = isAniList ? "Search for an anime movie or series..." : "Search for a movie or series...";
   $("metaSourceNote").textContent = isAniList
-    ? "AniList က Anime metadata ကို အခမဲ့ ရယူပေးပါမည်။ API Key မလိုပါ။ ရွေးပြီးသည့်အခါ Yenime Embed Link ကို အလိုအလျောက်ဖန်တီးပါမည်။"
-    : "TMDB မှ ရှာဖွေပါမည်။ TMDB API Key လိုအပ်ပါသည်။ KeepFast Auto Link ကို မူလအတိုင်း ထည့်ပေးပါမည်။";
+    ? "AniList provides anime metadata for free. No API key is required. An anime player link will be generated automatically."
+    : "Search TMDB. A TMDB API key is required. Existing KeepFast auto-link generation is preserved.";
   $("results").replaceChildren();
   searchNo++;
 }
@@ -180,21 +180,62 @@ const yenimeUrl = (anilistId, episode = 1) =>
   anilistId ? `https://player.yenime.net/anime/ani/${encodeURIComponent(anilistId)}/${encodeURIComponent(episode)}` : "";
 const anilistDocId = (anilistId) => `ani-${anilistId}`;
 
+// Prevent duplicate entries across metadata imports, manual saves and KeepFast imports.
+function normalizedTitle(value) {
+  return String(value || "").normalize("NFKC").toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
+}
+function sameContentIdentity(a, b) {
+  if (!a || !b) return false;
+  const typeA = a.type === "tv" ? "tv" : "movie";
+  const typeB = b.type === "tv" ? "tv" : "movie";
+  if (typeA !== typeB) return false;
+  if (a.tmdbId && b.tmdbId && String(a.tmdbId) === String(b.tmdbId)) return true;
+  if (a.anilistId && b.anilistId && String(a.anilistId) === String(b.anilistId)) return true;
+  const titleA = normalizedTitle(a.title);
+  const titleB = normalizedTitle(b.title);
+  if (!titleA || titleA !== titleB) return false;
+  const yearA = String(a.year || "").slice(0, 4);
+  const yearB = String(b.year || "").slice(0, 4);
+  return !yearA || !yearB || yearA === yearB;
+}
+function findDuplicate(candidate, excludeId = null) {
+  return items.find((item) => item.id !== excludeId && sameContentIdentity(item, candidate)) || null;
+}
+function manualContentDocId(type, title, year) {
+  const source = `${type === "tv" ? "tv" : "movie"}|${normalizedTitle(title)}|${String(year || "").slice(0, 4)}`;
+  let hashA = 2166136261;
+  let hashB = 2246822519;
+  for (let i = 0; i < source.length; i++) {
+    const code = source.charCodeAt(i);
+    hashA = Math.imul(hashA ^ code, 16777619);
+    hashB = Math.imul(hashB ^ (code + i), 3266489917);
+  }
+  return `manual-${type === "tv" ? "tv" : "movie"}-${(hashA >>> 0).toString(36)}${(hashB >>> 0).toString(36)}`;
+}
+function openDuplicateForEditing(duplicate) {
+  fillForm(duplicate, duplicate.id);
+  $("results").replaceChildren();
+  say(`Duplicate detected: "${duplicate.title}" is already saved. The existing entry is open for editing; no second copy was created.`);
+  tab("editor");
+}
+
 function importAniList(media) {
   const mine = ++pickNo;
-  say("AniList မှ Anime အချက်အလက် ယူနေပါသည်...");
+  say("Loading anime details from AniList...");
   run(async () => {
     const anilistId = Number(media.id);
-    if (!Number.isInteger(anilistId) || anilistId <= 0) throw new Error("AniList ID မမှန်ပါ");
+    if (!Number.isInteger(anilistId) || anilistId <= 0) throw new Error("Invalid AniList ID.");
     const id = anilistDocId(anilistId);
-    const existing = items.find((item) => item.id === id);
+    const type = media.format === "MOVIE" ? "movie" : "tv";
+    const previewTitle = media.title?.english || media.title?.romaji || media.title?.native || media.title?.userPreferred || `Anime ${anilistId}`;
+    const previewYear = String(media.startDate?.year || media.seasonYear || "");
+    const existing = items.find((item) => item.id === id) || findDuplicate({ anilistId, type, title: previewTitle, year: previewYear });
     if (existing) {
-      fillForm(existing, id);
-      $("results").replaceChildren();
-      return say("ဒီ Anime ကို တင်ပြီးသားဖြစ်လို့ ပြင်ဆင်ရန် ဖွင့်ထားပါသည်");
+      openDuplicateForEditing(existing);
+      return;
     }
     if (mine !== pickNo) return;
-    const type = media.format === "MOVIE" ? "movie" : "tv";
     const title = media.title?.english || media.title?.romaji || media.title?.native || media.title?.userPreferred || `Anime ${anilistId}`;
     const year = media.startDate?.year || media.seasonYear || "";
     const rating = Math.round((Number(media.averageScore || 0) / 10) * 10) / 10;
@@ -213,10 +254,10 @@ function importAniList(media) {
     }, null);
     $("results").replaceChildren();
     say(type === "movie"
-      ? "AniList Anime Movie အချက်အလက်နဲ့ Yenime Link ထည့်ပြီးပါပြီ။ Save လုပ်ပါ။"
+      ? "AniList movie details and its player link are ready. Save the content to continue."
       : episodeCount
-        ? `AniList အချက်အလက်နဲ့ Episode ${episodeCount} ပိုင်း၊ Yenime Auto Link များ ထည့်ပြီးပါပြီ။ Save လုပ်ပါ။`
-        : "AniList အချက်အလက် ထည့်ပြီးပါပြီ။ Episode အရေအတွက် မပါလို့ လိုအပ်ရင် Episode ကိုယ်တိုင်ထည့်ပါ။");
+        ? `AniList details and ${episodeCount} episode links are ready. Save the content to continue.`
+        : "AniList details are ready. No episode count was provided, so add episodes manually if needed.");
   });
 }
 
@@ -230,7 +271,7 @@ $("query").oninput = () => {
     if ($("metaSource").value === "anilist") {
       const found = await anilistSearch(q);
       if (mine !== searchNo) return;
-      say(found.length ? "" : "AniList မှ Anime မတွေ့ပါ");
+      say(found.length ? "" : "No anime found on AniList.");
       $("results").replaceChildren(...found.map((r) => {
         const type = r.format === "MOVIE" ? "movie" : "tv";
         const title = r.title?.english || r.title?.romaji || r.title?.native || `Anime ${r.id}`;
@@ -242,7 +283,7 @@ $("query").oninput = () => {
     const { results } = await tmdb("search/multi", { query: q });
     if (mine !== searchNo) return;
     const found = results.filter((r) => r.media_type === "movie" || r.media_type === "tv").slice(0, 9);
-    say(found.length ? "" : "ရှာမတွေ့ပါ");
+    say(found.length ? "" : "No results found.");
     $("results").replaceChildren(...found.map((r) => card({
       title: r.title || r.name, type: r.media_type, posterPath: r.poster_path,
       year: (r.release_date || r.first_air_date || "").slice(0, 4), rating: r.vote_average
@@ -255,11 +296,11 @@ const docId = (type, tmdbId) => (type === "tv" ? "tv-" : "") + tmdbId;
 
 function importTitle(type, tmdbId) {
   const mine = ++pickNo;
-  say("အချက်အလက် ယူနေပါသည်...");
+  say("Loading title details...");
   run(async () => {
     const id = docId(type, tmdbId);
-    const existing = items.find((m) => m.id === id);
-    if (existing) { fillForm(existing, id); $("results").replaceChildren(); return say("တင်ပြီးသားမို့ ပြင်ဆင်ရန် ဖွင့်ထားပါသည်"); }
+    const existing = items.find((m) => m.id === id) || findDuplicate({ tmdbId, type, title: "", year: "" });
+    if (existing) { openDuplicateForEditing(existing); return; }
     const d = await tmdb(`${type}/${tmdbId}`, { append_to_response: "videos,external_ids", include_video_language: "en,null" });
     if (mine !== pickNo) return;
     const videos = (d.videos?.results || []).filter((v) => v.site === "YouTube");
@@ -276,7 +317,7 @@ function importTitle(type, tmdbId) {
       releaseStatus: type === "tv" ? (d.status === "Ended" ? "Completed" : "Ongoing") : ""
     }, null);
     $("results").replaceChildren();
-    say(best ? "အချက်အလက်နဲ့ Trailer ဝင်ပါပြီ ✅" : "Trailer မတွေ့ပါ၊ ကိုယ်တိုင်ထည့်နိုင်ပါသည်");
+    say(best ? "Title details and trailer loaded successfully." : "Title details loaded. No trailer was found; you can add one manually.");
   });
 }
 
@@ -291,8 +332,8 @@ function openSubtitlesSearchUrl(title, year = "", season = null, episode = null)
 }
 function linkRow(label = "", url = "") {
   const row = el("div", { className: "row" },
-    el("input", { placeholder: "Server အမည်", value: label }),
-    el("input", { placeholder: "HTTPS URL သို့ iframe HTML code", type: "text", value: url }),
+    el("input", { placeholder: "Server name", value: label }),
+    el("input", { placeholder: "HTTPS URL or iframe HTML code", type: "text", value: url }),
     el("button", { type: "button", className: "ghost", textContent: "✕", onclick: () => row.remove() }));
   return row;
 }
@@ -309,7 +350,7 @@ function normalizeEmbedInput(value) {
 }
 const readLinks = (box) => [...box.children].map((row) => {
   const [a, b] = row.querySelectorAll("input");
-  return { label: a.value.trim() || "ကြည့်ရန်", url: normalizeEmbedInput(b.value) };
+  return { label: a.value.trim() || "Watch Here", url: normalizeEmbedInput(b.value) };
 }).filter((l) => l.url);
 $("addLink").onclick = () => $("linkRows").append(linkRow());
 
@@ -321,32 +362,32 @@ function drawEpisodes() {
     links.oninput = sync;
     links.onclick = () => queueMicrotask(sync);
     const subtitleInput = el("input", {
-      type: "url", placeholder: "Subtitle URL သို့ OpenSubtitles Search URL",
+      type: "url", placeholder: "Subtitle URL or OpenSubtitles search URL",
       value: ep.subtitleUrl || openSubtitlesSearchUrl(editing?.title || $("fTitle").value, $("fYear").value, ep.season, ep.number),
       oninput: (e) => { ep.subtitleUrl = e.target.value.trim(); }
     });
     const fileInput = el("input", { type: "file", accept: ".srt,.vtt,.ass,.ssa,text/plain,text/vtt" });
-    const uploadStatus = el("p", { className: "muted", textContent: "Subtitle ဖိုင် မတင်ရသေးပါ။" });
-    const uploadButton = el("button", { type: "button", className: "ghost", textContent: "☁️ Episode Subtitle တင်မည်" });
+    const uploadStatus = el("p", { className: "muted", textContent: "No subtitle file uploaded yet." });
+    const uploadButton = el("button", { type: "button", className: "ghost", textContent: "☁️ Upload Episode Subtitle" });
     const details = el("details", {},
       el("summary", { textContent: `S${ep.season} E${ep.number} - ${ep.name}${ep.links?.length ? " ✅" : ""}` }),
       links,
       el("label", { textContent: "Episode Subtitle URL" }, subtitleInput),
       el("div", { className: "subtitle-upload" }, fileInput, uploadButton, uploadStatus),
       el("button", { type: "button", className: "ghost", textContent: "+ Link", onclick: () => links.append(linkRow()) }),
-      el("button", { type: "button", className: "ghost", textContent: "Episode ဖျက်", onclick: () => { episodes.splice(episodes.indexOf(ep), 1); drawEpisodes(); } })
+      el("button", { type: "button", className: "ghost", textContent: "Remove Episode", onclick: () => { episodes.splice(episodes.indexOf(ep), 1); drawEpisodes(); } })
     );
     uploadButton.onclick = async () => {
       uploadButton.disabled = true;
-      uploadStatus.textContent = "Subtitle တင်နေပါသည်...";
+      uploadStatus.textContent = "Uploading subtitle...";
       try {
         const url = await uploadSubtitleFile(fileInput.files?.[0]);
         ep.subtitleUrl = url;
         subtitleInput.value = url;
         fileInput.value = "";
-        uploadStatus.textContent = "Upload အောင်မြင်ပါပြီ။ Movie ကို Save လုပ်ပါ။";
+        uploadStatus.textContent = "Upload complete. Save the content to keep this subtitle URL.";
       } catch (error) {
-        uploadStatus.textContent = "Upload မအောင်မြင်ပါ: " + error.message;
+        uploadStatus.textContent = "Upload failed: " + error.message;
       } finally {
         uploadButton.disabled = false;
       }
@@ -362,13 +403,13 @@ function addEpisodes(list) {
 }
 const seasonNo = () => editing?.anilistId ? 1 : Math.max(1, Math.floor(+$("season").value) || 1);
 $("loadSeason").onclick = () => run(async () => {
-  if (editing?.anilistId) throw new Error("AniList က Season ခွဲစာရင်းကို မပေးပါ။ AniList Series အတွက် Episode များကို အလိုအလျောက်ထည့်ထားပြီး မပါသေးပါက + Episode ကိုယ်တိုင်ထည့် ကို အသုံးပြုပါ။");
-  if (!editing?.tmdbId) throw new Error("TMDB မှ ရွေးထားတဲ့ series ဖြစ်ရပါမည်");
+  if (editing?.anilistId) throw new Error("AniList does not provide season divisions. Episodes are added automatically; use Add Episode Manually for any missing episodes.");
+  if (!editing?.tmdbId) throw new Error("Select a TV series from TMDB first.");
   const current = pickNo, season = seasonNo();
   const data = await tmdb(`tv/${editing.tmdbId}/season/${season}`);
   if (current !== pickNo) return;
   addEpisodes(data.episodes.map((e) => ({ season, number: e.episode_number, name: e.name, links: [] })));
-  say(`Season ${season}: ${data.episodes.length} ပိုင်း`);
+  say(`Season ${season}: ${data.episodes.length} episodes loaded.`);
 });
 $("addEpisode").onclick = () => {
   const season = seasonNo();
@@ -393,7 +434,7 @@ function fillForm(m, id) {
     imdbId: m.imdbId || "", title: m.title || "", createdAt: m.createdAt || null, notifyPending: !!m.notifyPending };
   $("metaSource").value = editing.metaSource;
   updateSearchMode();
-  $("formTitle").textContent = id ? "ပြင်ဆင်ရန်: " + m.title : "အသစ်ထည့်ရန်";
+  $("formTitle").textContent = id ? "Edit: " + m.title : "Add New Title";
   const values = {
     fTitle: m.title, fType: m.type || "movie", fYear: m.year, fRating: m.rating, fRelease: m.releaseStatus,
     fGenres: (m.genres || []).join(", "), fOverview: m.overview, fReview: m.review,
@@ -409,8 +450,8 @@ function fillForm(m, id) {
   drawEpisodes();
   $("fPosterFile").value = "";
   $("fSubtitleFile").value = "";
-  $("subtitleUploadStatus").textContent = "Subtitle ဖိုင်ကို R2 သို့တင်ပြီး URL ကို အလိုအလျောက်ဖြည့်နိုင်ပါသည်။";
-  $("r2UploadStatus").textContent = "Poster fallback URL ကို လိုအပ်ပါက R2 သို့ အသစ်တင်နိုင်ပါသည်။";
+  $("subtitleUploadStatus").textContent = "Upload a subtitle file to R2 and fill its URL automatically.";
+  $("r2UploadStatus").textContent = "Upload a new poster to R2 if you need a fallback image URL.";
   syncType();
 }
 const reset = () => { fillForm({}, null); $("query").value = ""; $("results").replaceChildren(); };
@@ -433,11 +474,11 @@ const youtubeId = (v) => v.trim().match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w
 
 async function uploadPosterFallback() {
   const file = $("fPosterFile").files?.[0];
-  if (!file) throw new Error("အရင်ဆုံး Poster ပုံဖိုင်ကို ရွေးပါ");
-  if (file.size > 10 * 1024 * 1024) throw new Error("Poster ဖိုင်အရွယ်အစား 10 MB ထက် မကျော်ရပါ");
+  if (!file) throw new Error("Select a poster image first.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Poster file must be 10 MB or smaller.");
   const endpoint = String(self.R2_UPLOAD_ENDPOINT || "").trim().replace(/\/+$/, "");
-  if (!endpoint) throw new Error("config.js ထဲက R2_UPLOAD_ENDPOINT ကို Worker URL နဲ့ ဖြည့်ရန်လိုပါတယ်");
-  if (!auth.currentUser) throw new Error("Admin account နဲ့ ပြန်ဝင်ပါ");
+  if (!endpoint) throw new Error("Set R2_UPLOAD_ENDPOINT to your Worker URL in config.js.");
+  if (!auth.currentUser) throw new Error("Sign in with the admin account again.");
 
   const token = await auth.currentUser.getIdToken();
   const body = new FormData();
@@ -450,7 +491,7 @@ async function uploadPosterFallback() {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.success || !result.url) {
-    throw new Error(result.error || `R2 upload မအောင်မြင်ပါ (${response.status})`);
+    throw new Error(result.error || `R2 upload failed (${response.status}).`);
   }
   $("fPosterFallback").value = result.url;
   $("fPosterFile").value = "";
@@ -460,27 +501,27 @@ async function uploadPosterFallback() {
 $("uploadPosterBtn").onclick = async () => {
   const button = $("uploadPosterBtn");
   button.disabled = true;
-  $("r2UploadStatus").textContent = "R2 သို့ Poster တင်နေပါသည်...";
+  $("r2UploadStatus").textContent = "Uploading poster to R2...";
   try {
     const url = await uploadPosterFallback();
-    $("r2UploadStatus").textContent = "Upload အောင်မြင်ပါပြီ။ URL ကို Fallback field ထဲဖြည့်ပြီးပါပြီ။ Movie ကို Save လုပ်ပါ။";
-    say("R2 Poster upload အောင်မြင်ပါပြီ ✅");
+    $("r2UploadStatus").textContent = "Upload complete. The fallback URL has been filled in. Save the content to keep it.";
+    say("Poster uploaded to R2 successfully.");
   } catch (err) {
     console.error(err);
-    $("r2UploadStatus").textContent = "Upload မအောင်မြင်ပါ: " + err.message;
-    say("R2 upload မအောင်မြင်ပါ: " + err.message);
+    $("r2UploadStatus").textContent = "Upload failed: " + err.message;
+    say("R2 upload failed: " + err.message);
   } finally {
     button.disabled = false;
   }
 };
 
 async function uploadSubtitleFile(file) {
-  if (!file) throw new Error("Subtitle ဖိုင်ကို အရင်ရွေးပါ");
-  if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error("Subtitle ဖိုင်သည် 5 MB အောက် ဖြစ်ရပါမည်");
-  if (!/\.(srt|vtt|ass|ssa)$/i.test(file.name)) throw new Error(".srt, .vtt, .ass, .ssa ဖိုင်များသာ တင်နိုင်ပါသည်");
+  if (!file) throw new Error("Select a subtitle file first.");
+  if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw new Error("Subtitle file must be 5 MB or smaller.");
+  if (!/\.(srt|vtt|ass|ssa)$/i.test(file.name)) throw new Error("Only .srt, .vtt, .ass and .ssa files are supported.");
   const endpoint = String(self.R2_UPLOAD_ENDPOINT || "").trim().replace(/\/+$/, "");
-  if (!endpoint) throw new Error("R2_UPLOAD_ENDPOINT ကို config.js မှာ သတ်မှတ်ပါ");
-  if (!auth.currentUser) throw new Error("Admin account နဲ့ ပြန်ဝင်ပါ");
+  if (!endpoint) throw new Error("Set R2_UPLOAD_ENDPOINT in config.js.");
+  if (!auth.currentUser) throw new Error("Sign in with the admin account again.");
   const token = await auth.currentUser.getIdToken();
   const body = new FormData();
   body.set("file", file, file.name);
@@ -488,21 +529,21 @@ async function uploadSubtitleFile(file) {
     method: "POST", headers: { Authorization: `Bearer ${token}` }, body
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.success || !result.url) throw new Error(result.error || `Subtitle upload မအောင်မြင်ပါ (${response.status})`);
+  if (!response.ok || !result.success || !result.url) throw new Error(result.error || `Subtitle upload failed (${response.status}).`);
   return result.url;
 }
 
 $("uploadSubtitleBtn").onclick = async () => {
   const button = $("uploadSubtitleBtn");
   button.disabled = true;
-  $("subtitleUploadStatus").textContent = "Subtitle တင်နေပါသည်...";
+  $("subtitleUploadStatus").textContent = "Uploading subtitle...";
   try {
     const url = await uploadSubtitleFile($("fSubtitleFile").files?.[0]);
     $("fSubtitleUrl").value = url;
     $("fSubtitleFile").value = "";
-    $("subtitleUploadStatus").textContent = "Upload အောင်မြင်ပါပြီ။ Movie ကို Save လုပ်ပါ။";
+    $("subtitleUploadStatus").textContent = "Upload complete. Save the content to keep this subtitle URL.";
   } catch (error) {
-    $("subtitleUploadStatus").textContent = "Upload မအောင်မြင်ပါ: " + error.message;
+    $("subtitleUploadStatus").textContent = "Upload failed: " + error.message;
   } finally { button.disabled = false; }
 };
 
@@ -510,39 +551,53 @@ $("workerHealthBtn").onclick = async () => {
   const button = $("workerHealthBtn");
   const status = $("workerHealthStatus");
   const endpoint = String(self.R2_UPLOAD_ENDPOINT || "").trim().replace(/\/+$/, "");
-  if (!endpoint) { status.textContent = "config.js ထဲမှာ R2_UPLOAD_ENDPOINT မသတ်မှတ်ရသေးပါ။"; return; }
+  if (!endpoint) { status.textContent = "R2_UPLOAD_ENDPOINT is not configured in config.js."; return; }
   button.disabled = true;
-  status.textContent = "Worker ကို စစ်ဆေးနေပါသည်...";
+  status.textContent = "Checking Worker connection...";
   try {
     const response = await fetch(`${endpoint}/health`, { cache: "no-store" });
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error || `HTTP ${response.status}`);
-    status.textContent = result.bucketBound ? "ချိတ်ဆက်မှု အောင်မြင်ပါပြီ — R2 Bucket Ready ✅" : "Worker တုံ့ပြန်ပါတယ်၊ ဒါပေမဲ့ R2 Bucket binding မတွေ့ပါ။";
+    status.textContent = result.bucketBound ? "Connection successful — R2 bucket is ready." : "Worker responded, but the R2 bucket binding is missing.";
   } catch (error) {
-    status.textContent = "Worker ချိတ်ဆက်မရပါ: " + error.message;
+    status.textContent = "Could not connect to Worker: " + error.message;
   } finally { button.disabled = false; }
 };
 
-$("movieForm").onsubmit = (e) => {
+$("movieForm").onsubmit = async (e) => {
   e.preventDefault();
   const trailer = $("fTrailer").value.trim();
-  if (trailer && !youtubeId(trailer)) return say("Trailer link မမှန်ပါ");
-  run(async () => {
+  if (trailer && !youtubeId(trailer)) return say("Invalid YouTube trailer URL or video ID.");
+  const saveButton = $("movieForm").querySelector('button[type="submit"], button:not([type])');
+  if (saveButton?.disabled) return;
+  if (saveButton) saveButton.disabled = true;
+  try {
     const type = $("fType").value;
-    const id = editing.id || (editing.anilistId ? anilistDocId(editing.anilistId) : editing.tmdbId ? docId(type, editing.tmdbId) : "m-" + Date.now());
+    const title = $("fTitle").value.trim();
+    const year = $("fYear").value.trim();
+    if (!title) throw new Error("Enter a title before saving.");
+    const candidate = { title, year, type, tmdbId: editing.tmdbId || null, anilistId: editing.anilistId || null };
+    const latest = await getDocs(collection(db, "movies"));
+    const currentItems = latest.docs.map((d) => ({ ...d.data(), id: d.id }));
+    const duplicate = currentItems.find((item) => item.id !== (editing.id || null) && sameContentIdentity(item, candidate)) || null;
+    if (duplicate) {
+      openDuplicateForEditing(duplicate);
+      return;
+    }
+    const id = editing.id || (editing.anilistId ? anilistDocId(editing.anilistId) : editing.tmdbId ? docId(type, editing.tmdbId) : manualContentDocId(type, title, year));
     const published = $("fPublished").checked;
     await setDoc(doc(db, "movies", id), {
       tmdbId: editing.tmdbId || null, anilistId: editing.anilistId || null, malId: editing.malId || null,
       metaSource: editing.anilistId ? "anilist" : editing.tmdbId ? "tmdb" : $("metaSource").value,
       imdbId: editing.imdbId || "", type, published,
-      title: $("fTitle").value.trim(), year: $("fYear").value.trim(), rating: +$("fRating").value || 0,
+      title, year, rating: +$("fRating").value || 0,
       releaseStatus: $("fRelease").value,
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
       overview: $("fOverview").value.trim(), review: $("fReview").value.trim(),
       posterPath: $("fPoster").value.trim(), posterFallbackUrl: $("fPosterFallback").value.trim(),
       backdropPath: $("fBackdrop").value.trim(),
       trailerKey: youtubeId(trailer),
-      subtitleUrl: $("fSubtitleUrl").value.trim() || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value),
+      subtitleUrl: $("fSubtitleUrl").value.trim() || openSubtitlesSearchUrl(title, year),
       links: (() => {
         const manual = readLinks($("linkRows"));
         const automatic = editing.anilistId
@@ -558,7 +613,7 @@ $("movieForm").onsubmit = (e) => {
           !(editing.anilistId && l.label === "Yenime") && !(editing.tmdbId && l.label === "KeepFast"));
         return {
           ...ep,
-          subtitleUrl: ep.subtitleUrl || openSubtitlesSearchUrl($("fTitle").value, $("fYear").value, ep.season, ep.number),
+          subtitleUrl: ep.subtitleUrl || openSubtitlesSearchUrl(title, year, ep.season, ep.number),
           links: [...(automatic ? [automatic] : []), ...manual]
         };
       }) : [],
@@ -568,7 +623,13 @@ $("movieForm").onsubmit = (e) => {
       updatedAt: serverTimestamp()
     }, { merge: true });
     reset();
-  }, "သိမ်းပြီးပါပြီ ✅");
+    say("Content saved successfully.");
+  } catch (err) {
+    console.error(err);
+    say("Save failed: " + (err.code || err.message));
+  } finally {
+    if (saveButton) saveButton.disabled = false;
+  }
 };
 
 /* ---------- KeepFast Latest API ---------- */
@@ -591,7 +652,7 @@ function normalizeLatest(row, type) {
   const embed = row.embed ?? row.embed_url ?? row.embedUrl ?? row.embed_address ?? row.url ?? "";
   const poster = row.poster_path ?? row.poster ?? row.posterPath ?? "";
   const year = String(row.year ?? row.release_date ?? row.first_air_date ?? "").slice(0, 4);
-  const id = tmdbId ? docId(type === "tv" ? "tv" : "movie", tmdbId) : `${type}-${imdbId || Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+  const id = tmdbId ? docId(type === "tv" ? "tv" : "movie", tmdbId) : manualContentDocId(type, title, year);
   const autoEmbed = embed || (tmdbId ? (type === "tv" ? `https://keepfast.st/embed/tv/${tmdbId}` : `https://keepfast.st/embed/movie/${tmdbId}`) : "");
   return { id, tmdbId: tmdbId || null, imdbId, type: type === "tv" ? "tv" : "movie", title, year, posterPath: poster, overview: row.overview ?? row.description ?? "", rating: Number(row.rating ?? row.vote_average ?? 0), genres: Array.isArray(row.genres) ? row.genres : [], links: autoEmbed ? [{ label: "KeepFast", url: autoEmbed }] : [], raw: row };
 }
@@ -599,30 +660,37 @@ async function fetchLatest() {
   const type = $("kfType").value;
   const page = Math.max(1, Number($("kfPage").value) || 1);
   const endpoint = `https://keepfast.st/api/latest/${type}?page=${page}`;
-  $("kfStatus").textContent = "API မှ ရယူနေပါသည်...";
+  $("kfStatus").textContent = "Fetching latest titles from KeepFast...";
   const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`KeepFast API ${response.status}`);
   const payload = await response.json();
   latestRows = latestItems(payload).map((r) => normalizeLatest(r, type === "tv" ? "tv" : "movie"));
-  $("kfStatus").textContent = latestRows.length ? `${latestRows.length} ခု ရရှိပါသည်။ Import လုပ်ရန် ရွေးပါ။` : "ဒီစာမျက်နှာမှာ Data မရှိပါ သို့မဟုတ် API Response ပုံစံ မသိရှိပါ။";
+  $("kfStatus").textContent = latestRows.length ? `${latestRows.length} titles loaded. Choose an entry to import.` : "No titles were found on this page, or the API response format was not recognized.";
   $("kfResults").replaceChildren(...latestRows.map((m, i) => {
     const item = el("article", { className: "latest-card" },
       imageNode(m.posterPath, "", "w185", m.posterFallbackUrl),
-      el("div", { className: "latest-info" }, el("strong", { textContent: m.title }), el("small", { textContent: `${m.type === "tv" ? "Series" : "Movie"} • ${m.year || "Year မသိ"} • TMDB ${m.tmdbId || "-"}` }),
-        el("button", { type: "button", className: "primary", textContent: "Draft အဖြစ် Import", onclick: () => importLatest(i) })));
+      el("div", { className: "latest-info" }, el("strong", { textContent: m.title }), el("small", { textContent: `${m.type === "tv" ? "Series" : "Movie"} • ${m.year || "Year unknown"} • TMDB ${m.tmdbId || "-"}` }),
+        el("button", { type: "button", className: "primary", textContent: "Import as Draft", onclick: () => importLatest(i) })));
     return item;
   }));
 }
 async function importLatest(index) {
   const m = latestRows[index];
   if (!m) return;
+  const latest = await getDocs(collection(db, "movies"));
+  const freshItems = latest.docs.map((d) => ({ ...d.data(), id: d.id }));
+  const duplicate = freshItems.find((item) => item.id === m.id || sameContentIdentity(item, m));
+  if (duplicate) {
+    say(`Skipped "${m.title}": this title is already saved as "${duplicate.title}". No duplicate was created.`);
+    return;
+  }
   await setDoc(doc(db, "movies", m.id), {
     tmdbId: m.tmdbId, imdbId: m.imdbId, type: m.type, title: m.title, year: m.year,
     posterPath: m.posterPath, overview: m.overview, rating: m.rating, genres: m.genres,
     links: m.links, episodes: [], published: false, featured: false,
     source: "keepfast-latest", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }, { merge: true });
-  say(`${m.title} ကို Draft အဖြစ် Import လုပ်ပြီးပါပြီ။ Library မှာစစ်ပြီး Publish လုပ်ပါ။`);
+  say(`Imported "${m.title}" as a draft. Review it in the Content Library before publishing.`);
 }
 $("kfFetch").onclick = () => run(fetchLatest);
 $("kfPrev").onclick = () => { $("kfPage").value = Math.max(1, (+$("kfPage").value || 1) - 1); run(fetchLatest); };
@@ -632,12 +700,12 @@ $("kfNext").onclick = () => { $("kfPage").value = (+$("kfPage").value || 1) + 1;
 $("playerForm").onsubmit = (e) => {
   e.preventDefault();
   const color = $("kfColor").value.trim().replace(/^#/, "");
-  if (color && !/^[0-9a-f]{6}$/i.test(color)) return say("Player Color ကို HEX 6 လုံး ထည့်ပါ");
+  if (color && !/^[0-9a-f]{6}$/i.test(color)) return say("Enter a valid 6-character HEX color value.");
   run(() => setDoc(doc(db, "settings", "player"), {
     color: color || "ff3d00", sub: $("kfSub").value.trim(), autoplay: Number($("kfAutoplay").value),
     autonext: Number($("kfAutonext").value), title: $("kfTitle").value === "true",
     poster: $("kfPoster").value === "true", nextbutton: Number($("kfNextButton").value)
-  }), "KeepFast Player Settings သိမ်းပြီးပါပြီ ✅");
+  }), "KeepFast player settings saved successfully.");
 };
 
 $("siteForm").onsubmit = (e) => {
@@ -653,9 +721,9 @@ $("pushForm").onsubmit = (e) => {
   run(async () => {
     await addDoc(collection(db, "notifications"), { title: $("pTitle").value.trim(), body: $("pBody").value.trim(), pending: true, createdAt: serverTimestamp() });
     $("pushForm").reset();
-  }, "တန်းစီထားပါပြီ ✅");
+  }, "Notification queued successfully.");
 };
 $("keyForm").onsubmit = (e) => {
   e.preventDefault();
-  run(() => setDoc(doc(db, "private", "tmdb"), { key: $("tmdbKey").value.trim() }, { merge: true }), "သိမ်းပြီးပါပြီ ✅");
+  run(() => setDoc(doc(db, "private", "tmdb"), { key: $("tmdbKey").value.trim() }, { merge: true }), "Saved successfully.");
 };

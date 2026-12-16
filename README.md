@@ -39,3 +39,9 @@ Movie and settings saves use Firestore merge writes so fields added by other par
 ## GitHub notification setup
 
 The included `.github/workflows/notify.yml` runs every 15 minutes or manually. Configure repository secret `FIREBASE_SERVICE_ACCOUNT` with the Firebase service-account JSON and repository variable `SITE_URL` with `https://flickverseanimation.online/`. The Admin notification form only queues messages; the workflow sends them.
+
+
+## UI improvements
+- Admin console now uses English labels, a refreshed animated dashboard style, and responsive layouts.
+- The public catalog includes an English / Burmese language switch. The selected language is saved locally per browser.
+- Admin saves and KeepFast latest imports check TMDB / AniList IDs and normalized Title + Year + Type before creating a second entry. Duplicate saves open the existing title for editing instead.

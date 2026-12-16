@@ -1,0 +1,48 @@
+/* Premium admin workspace */
+.admin-page{isolation:isolate;min-height:100vh;background:radial-gradient(ellipse at 12% 5%,#5d54b52b,transparent 34%),radial-gradient(ellipse at 88% 22%,#148d9b22,transparent 32%),linear-gradient(160deg,#080b14,#0d1220 52%,#0a101b);}
+.admin-page::before,.admin-page::after{content:"";position:fixed;z-index:-1;width:36vw;height:36vw;min-width:260px;min-height:260px;border-radius:50%;filter:blur(85px);opacity:.16;pointer-events:none;animation:adminFloat 18s ease-in-out infinite alternate;}
+.admin-page::before{background:#6a5cff;top:12%;left:-15%;}.admin-page::after{background:#13b8a6;right:-15%;bottom:0;animation-delay:-8s;}
+.admin-page .top{background:rgba(8,12,22,.84);border-bottom:1px solid #8ea4ca24;box-shadow:0 12px 40px #0003;}
+.admin-page .brand i{background:linear-gradient(135deg,#b9b0ff,#6d6bf8 58%,#37c8c0);color:#0a1020;box-shadow:0 10px 34px #7772ff4a;}
+.admin-page .site-link{padding:9px 13px;border:1px solid #9ba9c42b;border-radius:12px;background:#ffffff08;font-size:.86rem;font-weight:700;}
+.admin-page .admin-main{position:relative;}
+.admin-page .admin-intro{position:relative;isolation:isolate;overflow:hidden;min-height:190px;padding:34px 38px;border:1px solid #a9b5ff30;background:linear-gradient(118deg,#22294b 0%,#18283b 52%,#153c43 100%);box-shadow:0 26px 80px #0007;}
+.admin-page .admin-intro::before{content:"✦";position:absolute;z-index:-1;right:9%;top:-70px;font-size:260px;line-height:1;color:#d7d8ff0b;transform:rotate(14deg);animation:adminSpin 35s linear infinite;}
+.admin-page .admin-intro::after{content:"";position:absolute;right:0;bottom:0;width:48%;height:100%;background:radial-gradient(ellipse at 90% 90%,#57e0cd22,transparent 62%);z-index:-1;}
+.admin-page .eyebrow{color:#b9b8ff;letter-spacing:.22em;}
+.admin-page .admin-intro h1{font-size:clamp(2rem,4vw,3.05rem);background:linear-gradient(90deg,#fff,#d6dcff 60%,#a8f0e8);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.admin-page .admin-intro p{color:#c1cce0;max-width:620px;}
+.admin-page .live-pill{border-color:#5be6bf55;background:#39d7ad13;color:#9df3d9;box-shadow:inset 0 0 25px #36d5ad0b;}
+.admin-page .tabs{gap:7px;padding:0 0 14px;}
+.admin-page .tabs button{border:1px solid #a4b2ce24;border-radius:12px;background:#ffffff06;padding:10px 14px;color:#b7c2d8;transition:transform .22s,border-color .22s,background .22s,box-shadow .22s;}
+.admin-page .tabs button:hover{transform:translateY(-2px);border-color:#9b9aff80;background:#7775ff16;color:#fff;}
+.admin-page .tabs button.active{border-color:#9b9aff8c;background:linear-gradient(120deg,#7c73ff2b,#27c5b522);color:#fff;box-shadow:0 8px 24px #716aff24,inset 0 0 18px #b8b5ff0e;}
+.admin-page .section-heading{padding:8px 0 12px;border-bottom:1px solid #9daed21a;}
+.admin-page .section-heading h2{color:#f4f6ff;}
+.admin-page .admin-main form{background:linear-gradient(145deg,rgba(22,31,49,.92),rgba(15,22,36,.94));border-color:#9aaed02b;box-shadow:0 18px 55px #0004;backdrop-filter:blur(12px);}
+.admin-page .admin-main form:focus-within{border-color:#8e8aff68;box-shadow:0 18px 60px #0005,0 0 0 1px #8e8aff12;}
+.admin-page .admin-main input:not([type=checkbox]),.admin-page .admin-main select,.admin-page .admin-main textarea{background:#091120;border-color:#8295b52d;color:#f4f6ff;}
+.admin-page .admin-main input::placeholder,.admin-page .admin-main textarea::placeholder{color:#7e8ba3;}
+.admin-page .admin-main label{color:#c1cce0;}
+.admin-page .stats div{border-color:#9aabce26;background:linear-gradient(145deg,#1a2940e8,#111a2be8);box-shadow:0 14px 36px #0003;}
+.admin-page .stats div::after{content:"";position:absolute;right:-32px;top:-42px;width:115px;height:115px;border-radius:50%;background:radial-gradient(circle,#8c88ff22,transparent 70%);transition:transform .35s;}
+.admin-page .stats div:hover::after{transform:scale(1.5);}
+.admin-page .stats b{background:linear-gradient(120deg,#c3bfff,#69e2d0);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.admin-page .admin-main li{background:linear-gradient(120deg,#18243a,#111a2a);border-color:#9aabce24;transition:transform .2s,border-color .2s,box-shadow .2s;}
+.admin-page .admin-main li:hover{transform:translateX(3px);border-color:#8582f766;box-shadow:0 10px 26px #0003;}
+.admin-page .primary{background:linear-gradient(115deg,#9b91ff,#61d9cb);color:#09121d;box-shadow:0 9px 26px #8178ff2c;}
+.admin-page .primary:hover{box-shadow:0 12px 30px #8178ff48;}
+.admin-page .ghost{border:1px solid #a7b7d52c;background:#ffffff08;color:#dce5f6;}
+.admin-page [data-panel]{animation:panelReveal .38s cubic-bezier(.2,.8,.2,1) both;}
+.admin-page .metadata-source-note{background:#0b1525;border-color:#a4b2ce28;}
+.admin-page .live-pill i{animation:adminPulse 1.8s ease-in-out infinite;}
+.admin-page #status{min-height:1.6em;color:#a9c8ff;overflow-wrap:anywhere;}
+.admin-page button:disabled{opacity:.55;cursor:wait;transform:none;}
+.language-toggle{border:1px solid var(--line);background:linear-gradient(120deg,#ffffff10,#ffffff05);border-radius:11px;padding:8px 12px;font-size:.78rem;font-weight:800;white-space:nowrap;color:var(--text);}
+.language-toggle:hover{border-color:var(--accent);transform:translateY(-1px);}
+@keyframes adminFloat{from{transform:translate3d(0,0,0) scale(.9)}to{transform:translate3d(8vw,5vh,0) scale(1.15)}}
+@keyframes adminSpin{to{transform:rotate(374deg)}}
+@keyframes adminPulse{50%{opacity:.4;box-shadow:0 0 2px #5be6bf}}
+@keyframes panelReveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.admin-page .admin-intro{padding:24px 22px;min-height:160px}.admin-page .admin-intro::before{right:-2%;top:-20px;font-size:190px}.admin-page .tabs{padding-bottom:12px}.admin-page .tabs button{padding:9px 11px;font-size:.77rem}.admin-page .site-link{font-size:.76rem;padding:8px 10px}.admin-page .top-row{gap:8px}}
+@media(prefers-reduced-motion:reduce){.admin-page::before,.admin-page::after,.admin-page .admin-intro::before,.admin-page .live-pill i,.admin-page [data-panel]{animation:none!important}.admin-page *{scroll-behavior:auto!important;transition-duration:.01ms!important}}

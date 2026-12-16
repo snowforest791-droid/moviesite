@@ -70,3 +70,8 @@
 /* Clean Watch Here action button */
 .play-source.watch-here{min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;background:linear-gradient(120deg,#2878ed,#5a9dff);color:#fff;font-weight:800;border:1px solid #ffffff28;box-shadow:0 8px 22px #2878ed30}
 .play-source.watch-here:active{transform:scale(.985)}
+
+/* Public language selector */
+.language-toggle{min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(120deg,#ffffff12,#ffffff05);color:var(--text);font-size:.78rem;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.language-toggle:hover{border-color:var(--accent);transform:translateY(-1px)}
+@media(max-width:560px){.actions{gap:6px}.language-toggle{padding:7px 9px;font-size:.72rem}}
