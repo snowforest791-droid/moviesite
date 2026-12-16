@@ -143,3 +143,14 @@ body::before{content:"";position:fixed;inset:-18%;z-index:0;pointer-events:none;
 @media(prefers-reduced-motion:reduce){body::before,.poster-float,.brand i,.hero::after{animation:none!important;will-change:auto}}
 
 #detail.is-detail .media img.portrait-artwork{object-fit:contain;object-position:center center;background:radial-gradient(ellipse at center,#222b3e 0%,#090d16 72%);filter:drop-shadow(0 22px 48px #0009)}
+
+/* Elegant black-and-gold navigation inspired by the supplied reference */
+#detail .detail-nav{position:fixed;inset:0 0 auto 0;height:76px;padding: max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px;z-index:30;pointer-events:none;background:linear-gradient(180deg,#050609d9,transparent)}
+#detail .detail-nav-btn,#detail .detail-home-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid #e9c96a55;border-radius:999px;background:#090b0bd9;color:#f5df9a;text-decoration:none;font-size:.88rem;font-weight:700;backdrop-filter:blur(16px);box-shadow:0 8px 26px #0005;transition:background .2s,border-color .2s,transform .2s}
+#detail .detail-nav-btn:hover,#detail .detail-home-btn:hover{background:#332a14;border-color:#f4d778;transform:translateY(-1px)}
+#detail .detail-home-btn{margin-left:0}
+#detail .close{top:max(16px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));pointer-events:auto}
+#detail.is-playing .detail-nav{background:linear-gradient(180deg,#000e,transparent)}
+#detail.is-playing .detail-home-btn{margin-left:0}
+#detail.is-playing .close{top:max(16px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
+@media(max-width:520px){#detail .detail-nav{height:68px;padding-left:12px;padding-right:12px}#detail .detail-nav-btn,#detail .detail-home-btn{min-height:40px;padding:0 12px;font-size:.8rem}#detail .close{width:40px;height:40px;right:12px}}

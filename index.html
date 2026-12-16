@@ -69,7 +69,11 @@
   <section id="grid" class="grid"></section>
 </main>
 <dialog id="detail" class="detail-dialog" aria-label="Title details and video player">
+  <div class="detail-nav" aria-label="Detail navigation">
+  <button class="detail-nav-btn" id="detailBackBtn" type="button" aria-label="Go back">← <span id="detailBackLabel">Back</span></button>
+  <a class="detail-home-btn" id="detailHomeBtn" href="./" aria-label="Go to home">⌂ <span>Home</span></a>
   <button class="round close" id="closeBtn" type="button" aria-label="Close player" data-aria="closePlayer">✕</button>
+</div>
   <div id="media" class="media"></div>
   <div class="body">
     <h2 id="dTitle"></h2>

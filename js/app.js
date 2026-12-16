@@ -196,6 +196,7 @@ function playSource(url, label = "Player", media = current, subtitleUrl = "") {
   $("detail").classList.add("is-playing");
   $("media").replaceChildren(frame);
   $("detail").scrollTop = 0;
+  updateDetailNavigation();
 }
 
 function toast(text) {
@@ -320,7 +321,7 @@ function renderDetailSources(m) {
   }));
  }
 
-function open(m) {
+function open(m, updateHistory = true) {
   current = m;
   $("detail").classList.remove("is-playing");
   $("detail").classList.add("is-detail");
@@ -339,8 +340,9 @@ function open(m) {
   $("similar").replaceChildren(...similar.map((x) => catalogCard(x, () => open(x))));
   savedButtons();
   drawContinue();
-  history.replaceState(null, "", "?movie=" + m.id);
+  if (updateHistory) history.pushState({ flickverseDetail: true, movieId: m.id }, "", "?movie=" + encodeURIComponent(m.id));
   if (!$("detail").open) $("detail").showModal();
+  updateDetailNavigation();
   $("detail").scrollTop = 0;
 }
 
@@ -354,6 +356,7 @@ $("dTrailer").onclick = () => {
   $("detail").classList.add("is-playing");
   $("media").replaceChildren(frame);
   $("detail").scrollTop = 0;
+  updateDetailNavigation();
 };
 $("dList").onclick = () => toggle("list");
 $("dLater").onclick = () => toggle("later");
@@ -363,13 +366,39 @@ $("dShare").onclick = async () => {
     else { await navigator.clipboard.writeText(location.href); toast(t("copied")); }
   } catch {}
 };
+function updateDetailNavigation() {
+  const playing = $("detail").classList.contains("is-playing");
+  $("detailBackLabel").textContent = playing ? "Details" : "Back";
+  $("detailBackBtn").setAttribute("aria-label", playing ? "Back to details" : "Back to library");
+}
+$("detailBackBtn").onclick = () => {
+  if ($("detail").classList.contains("is-playing") && current) {
+    open(current, false);
+    return;
+  }
+  $("detail").close();
+};
+$("detailHomeBtn").onclick = (event) => {
+  event.preventDefault();
+  $("detail").close();
+  view = "all";
+  $("search").value = "";
+  [...$("tabs").children].forEach((b) => b.classList.toggle("active", b.dataset.view === "all"));
+  updateHeading();
+  render();
+  history.replaceState({ flickverseHome: true }, "", location.pathname);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 $("closeBtn").onclick = () => $("detail").close();
+window.addEventListener("popstate", () => {
+  if ($("detail").open) $("detail").close();
+});
 $("detail").onclose = () => {
   $("detail").classList.remove("is-detail", "is-playing");
   $("media").replaceChildren();
   activeMedia = null;
   activeEpisode = null;
-  history.replaceState(null, "", location.pathname);
+  if (location.search.includes("movie=")) history.replaceState({ flickverseHome: true }, "", location.pathname);
 };
 
 $("tabs").onclick = (e) => {
