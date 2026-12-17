@@ -2,8 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#090b12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="description" content="Discover movies and series in one cinematic library.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +25,7 @@
     <input id="search" type="search" placeholder="Search movies and series..." aria-label="Search movies and series" data-ph="search" data-aria="search">
     <div class="actions">
       <button id="themeBtn" class="theme-switch" type="button" role="switch" aria-checked="false" title="Switch light or dark theme" aria-label="Switch light or dark theme"><span class="theme-switch-thumb"><span class="theme-switch-icon">☾</span></span></button>
+      <button id="installBtn" class="icon install-app-btn" type="button" title="Install Flickverse" aria-label="Install Flickverse" hidden>＋ App</button>
       <button id="notifyBtn" class="icon" title="Enable notifications" aria-label="Enable notifications" data-title="notify" data-aria="notify">🔔</button>
       <button id="langBtn" class="language-toggle" type="button" aria-label="Switch to Burmese" title="Switch to Burmese">မြန်မာ</button>
     </div>
@@ -108,6 +115,7 @@
       <button id="dList" class="ghost"></button>
       <button id="dLater" class="ghost"></button>
       <button id="dShare" class="ghost" data-t="share">↗ Share</button>
+      <button id="dPosterSave" class="ghost" type="button">⬇ Save Poster</button>
     </div>
     <p id="dOverview"></p>
     <p id="dReview" class="notice" hidden></p>
@@ -117,7 +125,21 @@
     <div id="similar" class="grid small"></div>
   </div>
 </dialog>
+<dialog id="offlineManager" class="offline-dialog" aria-label="Offline poster downloads">
+  <div class="offline-dialog-head"><div><span class="mode-eyebrow">FLICKVERSE OFFLINE</span><h2>Poster Downloads</h2></div><button id="offlineClose" class="round" type="button" aria-label="Close">✕</button></div>
+  <p class="offline-intro">Save poster artwork on this device so it stays visible when your connection is unavailable. Previously viewed catalog details are also cached by Firestore.</p>
+  <div class="offline-stats"><div><strong id="offlinePosterCount">0</strong><small>Saved posters</small></div><div><strong id="offlineStorageUsed">—</strong><small>App storage used</small></div><div><strong id="offlineNetworkState">Online</strong><small>Connection</small></div></div>
+  <div class="offline-actions"><button id="offlineSaveMode" class="primary" type="button">⬇ Save this mode's posters</button><button id="offlineClear" class="ghost" type="button">Remove saved posters</button></div>
+  <p id="offlineProgress" class="offline-progress" role="status">Posters you save here are available offline inside Flickverse. Video playback still needs an internet connection.</p>
+</dialog>
 <div id="toast" hidden></div>
+<nav id="mobileDock" class="mobile-dock" aria-label="Main navigation">
+  <button type="button" data-dock-view="all" class="active"><span>⌂</span><small>Home</small></button>
+  <button type="button" data-dock-view="movie"><span>🎬</span><small>Movies</small></button>
+  <button type="button" data-dock-view="tv"><span>📺</span><small>Series</small></button>
+  <button type="button" data-dock-view="list"><span>♥</span><small>My List</small></button>
+  <button type="button" id="offlineDockBtn"><span>⬇</span><small>Offline</small></button>
+</nav>
 <footer>
   <details class="contact">
     <summary data-t="contact">✉️ Contact / Request a title</summary>

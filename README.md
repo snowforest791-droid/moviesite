@@ -49,3 +49,6 @@ The included `.github/workflows/notify.yml` runs every 15 minutes or manually. C
 
 ## Two website experiences
 The public catalog now has two separate visual modes: Cinema (live-action movies and series) and Animation (anime, animation, cartoons, kids and family titles). Admins keep using the regular content editor; `contentMode` is inferred automatically from AniList source and genre names / TMDB genre IDs. Older Firestore records are also classified at render time. The selected public mode is remembered in the browser.
+
+## Android app and offline mode
+See [ANDROID-APP-README.md](ANDROID-APP-README.md) for the Capacitor Android wrapper, installable PWA setup, offline Firestore cache, poster downloads, and GitHub Actions APK workflow.

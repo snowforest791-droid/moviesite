@@ -1,4 +1,4 @@
-import { app, db, imageNode, setImageSource, typeName, el, card } from "./firebase.js";
+import { app, db, image, imageNode, setImageSource, typeName, el, card } from "./firebase.js";
 import { lang, t, translate, switchLang } from "./i18n.js";
 import { collection, query, where, onSnapshot, doc, setDoc, addDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -36,7 +36,16 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 
 let movies = [], featured = [], slide = 0, view = "all", catalogPage = 1, current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null, activeMedia = null, activeEpisode = null;
 let experienceMode = load("mz_experience_mode", "cinema");
+const launchParams = new URLSearchParams(location.search);
+const launchMode = launchParams.get("mode");
+if (["cinema", "animation"].includes(launchMode)) experienceMode = launchMode;
 if (!["cinema", "animation"].includes(experienceMode)) experienceMode = "cinema";
+const launchView = launchParams.get("view");
+if (["all", "movie", "tv", "list", "later"].includes(launchView)) view = launchView;
+if (["all", "movie", "tv", "list", "later"].includes(view)) {
+  document.querySelectorAll("#tabs [data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
+  document.querySelectorAll("[data-dock-view]").forEach((button) => button.classList.toggle("active", button.dataset.dockView === view));
+}
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
 
 // TMDB genre IDs and names are both supported so older imported records are classified too.
@@ -181,7 +190,7 @@ function drawContinue() {
         ? (m.anilistId ? withStartAt(link, watched) : withTime(link, watched))
         : link;
       if (link) playSource(resumeLink, m.anilistId ? "Yenime" : "KeepFast", m);
-    }}, imageNode(m.posterPath, m.title, "w185", m.posterFallbackUrl),
+    }}, imageNode(m.posterPath, m.title, "w342", m.posterFallbackUrl),
     el("span", { className: "continue-info" }, el("strong", { textContent: m.title }), el("small", { textContent: season && episode ? `${t("season")} ${season} · ${t("episode")} ${episode}` : t("continue") })));
     if (duration > 0) {
       const bar = el("div", { className: "progress-track" }, el("span", { style: `width:${Math.max(0,Math.min(100,watched/duration*100))}%` }));
@@ -291,7 +300,7 @@ function drawHero() {
   const heroTag = $("hero").querySelector(".tag");
   if (heroTag) heroTag.textContent = lang === "my" ? "📌 ပင်ထိုးထားသော ရွေးချယ်မှု" : "📌 PINNED PICKS";
   $("heroImg").hidden = !(m.backdropPath || m.posterPath || m.posterFallbackUrl);
-  setImageSource($("heroImg"), m.backdropPath || m.posterPath, "w1280", m.posterFallbackUrl);
+  setImageSource($("heroImg"), (navigator.onLine && m.backdropPath) ? m.backdropPath : m.posterPath, (navigator.onLine && m.backdropPath) ? "w1280" : "w342", m.posterFallbackUrl);
   $("heroTitle").textContent = m.title;
   $("heroMeta").textContent = meta(m);
   $("heroText").textContent = m.overview || "";
@@ -414,8 +423,9 @@ function open(m, updateHistory = true) {
   current = m;
   $("detail").classList.remove("is-playing");
   $("detail").classList.add("is-detail");
-  const artwork = imageNode(m.backdropPath || m.posterPath, "", m.backdropPath ? "w1280" : "w500", m.posterFallbackUrl);
-  if (!m.backdropPath) artwork.classList.add("portrait-artwork");
+  const useBackdrop = Boolean(navigator.onLine && m.backdropPath);
+  const artwork = imageNode(useBackdrop ? m.backdropPath : m.posterPath, "", useBackdrop ? "w1280" : "w342", m.posterFallbackUrl);
+  if (!useBackdrop) artwork.classList.add("portrait-artwork");
   $("media").replaceChildren(...(artwork.hasAttribute("src") ? [artwork] : []));
   $("dTitle").textContent = m.title;
   $("dMeta").textContent = meta(m);
@@ -496,6 +506,7 @@ $("tabs").onclick = (e) => {
   view = button.dataset.view;
   catalogPage = 1;
   [...$("tabs").children].forEach((b) => b.classList.toggle("active", b === button));
+  document.querySelectorAll("[data-dock-view]").forEach((b) => b.classList.toggle("active", b.dataset.dockView === view));
   updateHeading();
   render();
 };
@@ -595,7 +606,7 @@ $("notifyBtn").onclick = async () => {
   try {
     if (!(await isSupported())) return toast(t("noNotify"));
     if ((await Notification.requestPermission()) !== "granted") return toast(t("denied"));
-    const serviceWorkerRegistration = await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    const serviceWorkerRegistration = await navigator.serviceWorker.register("sw.js", { scope: "./" });
     await navigator.serviceWorker.ready;
     const messaging = getMessaging(app);
     const token = await getToken(messaging, { vapidKey: self.VAPID_KEY, serviceWorkerRegistration });
@@ -607,3 +618,160 @@ $("notifyBtn").onclick = async () => {
     toast(t("notifyFail") + e.message);
   }
 };
+
+
+// ---- Mobile app, installation and offline poster library -------------------
+const POSTER_CACHE_LIMIT = 150;
+let installPromptEvent = null;
+const offlineDialog = $("offlineManager");
+
+function posterUrlFor(item) {
+  return image(item?.posterPath, "w342") || (/^https:\/\//i.test(item?.posterFallbackUrl || "") ? item.posterFallbackUrl : "");
+}
+function uniquePosterUrls(items) {
+  return [...new Set((items || []).map(posterUrlFor).filter(Boolean))];
+}
+async function getPosterCache() {
+  if (!("caches" in window)) throw new Error("Offline poster storage is not supported in this browser.");
+  return caches.open("flickverse-poster-cache-v1");
+}
+async function posterCacheInfo() {
+  try {
+    const cache = await getPosterCache();
+    const keys = await cache.keys();
+    let bytes = 0;
+    for (const request of keys) {
+      try { const response = await cache.match(request); const blob = await response?.clone().blob(); bytes += blob?.size || 0; } catch {}
+    }
+    try { const estimate = await navigator.storage?.estimate?.(); bytes = Math.max(bytes, Number(estimate?.usage) || 0); } catch {}
+    return { count: keys.length, bytes };
+  } catch { return { count: 0, bytes: 0 }; }
+}
+function formatBytes(bytes) {
+  if (!bytes) return "0 MB";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+async function refreshOfflineStats() {
+  const info = await posterCacheInfo();
+  if ($("offlinePosterCount")) $("offlinePosterCount").textContent = String(info.count);
+  if ($("offlineStorageUsed")) $("offlineStorageUsed").textContent = formatBytes(info.bytes);
+  if ($("offlineNetworkState")) $("offlineNetworkState").textContent = navigator.onLine ? "Online" : "Offline";
+  return info;
+}
+function workerForOfflineTasks() {
+  return navigator.serviceWorker?.controller || null;
+}
+async function cachePosterUrls(urls, label = "posters") {
+  const deduped = [...new Set(urls.filter((url) => /^https:\/\//i.test(url)))];
+  if (!deduped.length) { toast("No poster images found to save."); return; }
+  const status = $("offlineProgress");
+  const cache = await getPosterCache();
+  const remaining = [];
+  for (const url of deduped) if (!(await cache.match(url))) remaining.push(url);
+  if (!remaining.length) {
+    if (status) status.textContent = "These posters are already saved for offline use.";
+    await refreshOfflineStats();
+    return;
+  }
+  const queue = remaining.slice(0, POSTER_CACHE_LIMIT);
+  const omitted = Math.max(0, remaining.length - queue.length);
+  if (status) status.textContent = `Saving ${queue.length} ${label}… Keep Flickverse open until it finishes.`;
+  let savedCount = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const url = queue[i];
+    try {
+      const request = new Request(url, { mode: "no-cors", credentials: "omit" });
+      const response = await fetch(request);
+      if (response.ok || response.type === "opaque") {
+        await cache.put(request, response.clone());
+        savedCount++;
+      }
+    } catch (error) {
+      console.warn("Poster could not be cached:", url, error);
+    }
+    if (status && (i % 5 === 0 || i === queue.length - 1)) {
+      status.textContent = `Saving posters… ${i + 1}/${queue.length} checked · ${savedCount} saved`;
+    }
+  }
+  if (status) status.textContent = `${savedCount} poster(s) saved for offline use.${omitted ? ` ${omitted} more remain; tap Save again for the next batch.` : ""}`;
+  await refreshOfflineStats();
+  if (savedCount) toast(`${savedCount} poster(s) saved offline.`);
+}
+async function openOfflineManager() {
+  if (!offlineDialog.open) offlineDialog.showModal();
+  const status = $("offlineProgress");
+  if (status) status.textContent = navigator.onLine
+    ? "Save posters from the current mode while you are online."
+    : "You are offline. Previously saved posters remain available.";
+  await refreshOfflineStats();
+}
+$("offlineDockBtn")?.addEventListener("click", openOfflineManager);
+$("offlineClose")?.addEventListener("click", () => offlineDialog.close());
+$("offlineSaveMode")?.addEventListener("click", async () => {
+  if (!navigator.onLine) { $("offlineProgress").textContent = "Connect to the internet before saving new posters."; return; }
+  const items = modeMovies().filter((m) => posterUrlFor(m));
+  const urls = uniquePosterUrls(items);
+  await cachePosterUrls(urls, experienceMode === "animation" ? "animation posters" : "movie and series posters");
+});
+$("offlineClear")?.addEventListener("click", async () => {
+  if (!confirm("Remove all saved poster images from this device?")) return;
+  await caches.delete("flickverse-poster-cache-v1");
+  $("offlineProgress").textContent = "Offline poster downloads removed.";
+  await refreshOfflineStats();
+});
+$("dPosterSave")?.addEventListener("click", async () => {
+  if (!current) return;
+  const url = posterUrlFor(current);
+  if (!url) { toast("This title does not have a poster image."); return; }
+  await cachePosterUrls([url], "poster");
+});
+
+// Bottom navigation mirrors the existing catalog tabs without changing the
+// desktop navigation or the two-world experience selector.
+document.querySelectorAll("[data-dock-view]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const target = document.querySelector(`#tabs [data-view="${button.dataset.dockView}"]`);
+    target?.click();
+    document.querySelectorAll("[data-dock-view]").forEach((item) => item.classList.toggle("active", item === button));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+// Install prompt is available on supported Android browsers after the PWA
+// criteria are met. The native Android APK is built separately by GitHub CI.
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPromptEvent = event;
+  $("installBtn").hidden = false;
+});
+$("installBtn")?.addEventListener("click", async () => {
+  if (!installPromptEvent) return;
+  installPromptEvent.prompt();
+  await installPromptEvent.userChoice;
+  installPromptEvent = null;
+  $("installBtn").hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  $("installBtn").hidden = true;
+  toast("Flickverse installed successfully.");
+});
+
+function updateNetworkState() {
+  document.body.classList.toggle("is-offline", !navigator.onLine);
+  if ($("offlineNetworkState")) $("offlineNetworkState").textContent = navigator.onLine ? "Online" : "Offline";
+}
+window.addEventListener("online", updateNetworkState);
+window.addEventListener("offline", updateNetworkState);
+updateNetworkState();
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      await navigator.storage?.persist?.().catch(() => false);
+      if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
+      refreshOfflineStats();
+    } catch (error) { console.warn("Offline support could not be enabled:", error); }
+  }, { once: true });
+}

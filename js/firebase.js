@@ -1,8 +1,19 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 export const app = initializeApp(self.FIREBASE_CONFIG);
-export const db = getFirestore(app);
+// Persist documents and query results so the library can reopen offline after
+// the user has viewed it at least once. Fall back cleanly on older browsers.
+let firestore;
+try {
+  firestore = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  });
+} catch (error) {
+  console.warn("Persistent Firestore cache unavailable; using default cache.", error);
+  firestore = getFirestore(app);
+}
+export const db = firestore;
 export const image = (path, size = "w500") =>
   !path ? "" : path.startsWith("/") ? `https://image.tmdb.org/t/p/${size}${path}` : /^https:\/\//i.test(path) ? path : "";
 export const typeName = (m) => (m.type === "tv" ? "Series" : "Movie");

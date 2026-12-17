@@ -1,0 +1,10 @@
+{
+  "appId": "com.flickverse.mobile",
+  "appName": "Flickverse",
+  "webDir": "dist",
+  "backgroundColor": "#090b12",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
