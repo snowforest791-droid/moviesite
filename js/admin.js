@@ -633,6 +633,7 @@ $("movieForm").onsubmit = async (e) => {
     if (bingeServers.some((v) => !validBingeServers.has(v))) throw new Error("Invalid BingeAPI server ID. Use the listed server IDs only.");
     const bingeOrder = bingeServers.join(",");
     const bingeMovieUrl = bingeEnabled && type === "movie" ? `https://bingeapi.st/embed/movie/${encodeURIComponent(editing.tmdbId)}${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
+    const bingeSeriesUrl = bingeEnabled && type === "tv" ? `https://bingeapi.st/embed/tv/${encodeURIComponent(editing.tmdbId)}/1/1${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
     await setDoc(doc(db, "movies", id), {
       tmdbId: editing.tmdbId || null, anilistId: editing.anilistId || null, malId: editing.malId || null,
       metaSource: editing.anilistId ? "anilist" : editing.tmdbId ? "tmdb" : $("metaSource").value,
@@ -651,8 +652,8 @@ $("movieForm").onsubmit = async (e) => {
         const automatic = editing.anilistId
           ? (type === "movie" ? [{ label: "Yenime", url: yenimeUrl(editing.anilistId, 1) }] : [])
           : editing.tmdbId ? [playerProvider === "bingeapi"
-              ? { label: "BingeAPI", url: bingeMovieUrl }
-              : { label: "KeepFast", url: keepFastUrl(type, editing.tmdbId) }] : [];
+              ? { label: "BingeAPI", url: type === "tv" ? bingeSeriesUrl : bingeMovieUrl }
+              : { label: "KeepFast", url: keepFastUrl(type, editing.tmdbId, type === "tv" ? 1 : undefined, type === "tv" ? 1 : undefined) }] : [];
         return [...automatic, ...manual.filter((l) => l.url !== automatic[0]?.url && l.label !== "BingeAPI" && l.label !== "KeepFast")];
       })(),
       episodes: type === "tv" ? episodes.map((ep) => {

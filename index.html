@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>Flickverse</title>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div id="ambientPosters" class="ambient-posters" aria-hidden="true"></div>
@@ -18,7 +18,7 @@
     <a class="brand" href="./"><i>▶</i><b>Flickverse<small>MOVIES &amp; SERIES</small></b></a>
     <input id="search" type="search" placeholder="Search movies and series..." aria-label="Search movies and series" data-ph="search" data-aria="search">
     <div class="actions">
-      <button id="themeBtn" class="icon" title="Change appearance" aria-label="Change appearance" data-title="theme" data-aria="theme">◐</button>
+      <button id="themeBtn" class="theme-switch" type="button" role="switch" aria-checked="false" title="Switch light or dark theme" aria-label="Switch light or dark theme"><span class="theme-switch-thumb"><span class="theme-switch-icon">☾</span></span></button>
       <button id="notifyBtn" class="icon" title="Enable notifications" aria-label="Enable notifications" data-title="notify" data-aria="notify">🔔</button>
       <button id="langBtn" class="language-toggle" type="button" aria-label="Switch to Burmese" title="Switch to Burmese">မြန်မာ</button>
     </div>
@@ -111,6 +111,6 @@
   <span data-t="tmdbDisclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
 </footer>
 <script src="config.js?v=8"></script>
-<script type="module" src="js/app.js?v=13"></script>
+<script type="module" src="js/app.js?v=14"></script>
 </body>
 </html>

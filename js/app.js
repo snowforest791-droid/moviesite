@@ -442,15 +442,25 @@ setInterval(() => {
 
 function applyTheme(theme) {
   const allowed = ["midnight", "light", "ocean", "emerald", "burgundy"];
-  document.documentElement.dataset.theme = allowed.includes(theme) ? theme : "midnight";
+  const selected = allowed.includes(theme) ? theme : "midnight";
+  document.documentElement.dataset.theme = selected;
+  const isLight = selected === "light";
+  const toggle = $("themeBtn");
+  if (toggle) {
+    toggle.setAttribute("aria-checked", String(isLight));
+    toggle.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+    toggle.title = isLight ? "Switch to dark theme" : "Switch to light theme";
+    const icon = toggle.querySelector(".theme-switch-icon");
+    if (icon) icon.textContent = isLight ? "☀" : "☾";
+    toggle.classList.toggle("is-light", isLight);
+  }
 }
 applyTheme(load("mz_theme", "midnight"));
 $("themeBtn").onclick = () => {
-  const themes = ["midnight", "light", "ocean", "emerald", "burgundy"];
   const currentTheme = document.documentElement.dataset.theme || "midnight";
-  const next = themes[(themes.indexOf(currentTheme) + 1) % themes.length];
+  const next = currentTheme === "light" ? load("mz_dark_theme", "midnight") : "light";
+  if (currentTheme !== "light") save("mz_dark_theme", currentTheme);
   applyTheme(next); save("mz_theme", next);
-  toast(t("themePrefix") + next);
 };
 function setChristmasMode(enabled) {
   const decor = $("seasonalDecor");
