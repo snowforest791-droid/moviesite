@@ -45,3 +45,7 @@ The included `.github/workflows/notify.yml` runs every 15 minutes or manually. C
 - Admin console now uses English labels, a refreshed animated dashboard style, and responsive layouts.
 - The public catalog includes an English / Burmese language switch. The selected language is saved locally per browser.
 - Admin saves and KeepFast latest imports check TMDB / AniList IDs and normalized Title + Year + Type before creating a second entry. Duplicate saves open the existing title for editing instead.
+
+
+## Two website experiences
+The public catalog now has two separate visual modes: Cinema (live-action movies and series) and Animation (anime, animation, cartoons, kids and family titles). Admins keep using the regular content editor; `contentMode` is inferred automatically from AniList source and genre names / TMDB genre IDs. Older Firestore records are also classified at render time. The selected public mode is remembered in the browser.

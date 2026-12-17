@@ -9,6 +9,14 @@ const auth = getAuth(app);
 const say = (t) => ($("status").textContent = t);
 let items = [], editing = null, episodes = [], stops = [], timer, searchNo = 0, pickNo = 0, playerDefaults = {};
 
+function inferContentMode(meta) {
+  if (meta?.anilistId || String(meta?.metaSource || "").toLowerCase() === "anilist") return "animation";
+  const genres = (Array.isArray(meta?.genres) ? meta.genres : String(meta?.genres || "").split(","))
+    .filter(Boolean).map((g) => typeof g === "object" ? String(g.name || g.id || "").trim().toLowerCase() : String(g).trim().toLowerCase());
+  const animationGenres = new Set(["animation", "anime", "cartoon", "cartoons", "kids", "children", "childrens", "children's", "16", "10762"]);
+  return genres.some((g) => animationGenres.has(g) || /^(animation|anime|cartoon|kids|children)(\b|\s)/i.test(g)) ? "animation" : "cinema";
+}
+
 // Error ဖြစ်ရင် မြင်ရအောင်
 const run = async (task, done) => {
   try { await task(); if (done) say(done); }
@@ -632,6 +640,7 @@ $("movieForm").onsubmit = async (e) => {
     const validBingeServers = new Set(["80","81","82","84","85","86","87","88","91","92","93","94","95"]);
     if (bingeServers.some((v) => !validBingeServers.has(v))) throw new Error("Invalid BingeAPI server ID. Use the listed server IDs only.");
     const bingeOrder = bingeServers.join(",");
+    const contentMode = inferContentMode({ anilistId: editing.anilistId, metaSource: editing.metaSource, genres: $("fGenres").value });
     const bingeMovieUrl = bingeEnabled && type === "movie" ? `https://bingeapi.st/embed/movie/${encodeURIComponent(editing.tmdbId)}${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
     const bingeSeriesUrl = bingeEnabled && type === "tv" ? `https://bingeapi.st/embed/tv/${encodeURIComponent(editing.tmdbId)}/1/1${bingeOrder ? `?servers=${bingeOrder}` : ""}` : "";
     await setDoc(doc(db, "movies", id), {
@@ -639,7 +648,7 @@ $("movieForm").onsubmit = async (e) => {
       metaSource: editing.anilistId ? "anilist" : editing.tmdbId ? "tmdb" : $("metaSource").value,
       imdbId: editing.imdbId || "", type, published,
       playerProvider, bingeApiEnabled: bingeEnabled, bingeServers: bingeEnabled ? bingeServers : [],
-      title, year, rating: +$("fRating").value || 0,
+      contentMode, title, year, rating: +$("fRating").value || 0,
       releaseStatus: $("fRelease").value,
       genres: $("fGenres").value.split(",").map((g) => g.trim()).filter(Boolean),
       overview: $("fOverview").value.trim(), review: $("fReview").value.trim(),
@@ -740,7 +749,7 @@ async function importLatest(index) {
   await setDoc(doc(db, "movies", m.id), {
     tmdbId: m.tmdbId, imdbId: m.imdbId, type: m.type, title: m.title, year: m.year,
     posterPath: m.posterPath, overview: m.overview, rating: m.rating, genres: m.genres,
-    links: m.links, episodes: [], published: false, featured: false,
+    contentMode: inferContentMode({ genres: m.genres, metaSource: "tmdb" }), links: m.links, episodes: [], published: false, featured: false,
     source: "keepfast-latest", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   }, { merge: true });
   say(`Imported "${m.title}" as a draft. Review it in the Content Library before publishing.`);

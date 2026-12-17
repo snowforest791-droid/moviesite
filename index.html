@@ -7,9 +7,9 @@
 <meta name="description" content="Discover movies and series in one cinematic library.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700;800;900&family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>Flickverse</title>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div id="ambientPosters" class="ambient-posters" aria-hidden="true"></div>
@@ -30,9 +30,29 @@
     <button data-view="list" data-t="list">♥ My List</button>
     <button data-view="later" data-t="later">🕒 Watch Later</button>
   </nav>
+  <section class="experience-switcher wrap" id="experienceSwitcher" aria-label="Choose website experience">
+    <button type="button" class="mode-card mode-cinema" id="cinemaModeBtn" data-experience-choice="cinema" aria-pressed="true">
+      <span class="mode-card-icon" aria-hidden="true">🎞️</span>
+      <span class="mode-card-copy"><small>THE CINEMA COLLECTION</small><strong>CINEMA</strong><em>Movies · TV Series</em></span>
+      <span class="mode-card-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="mode-card mode-animation" id="animationModeBtn" data-experience-choice="animation" aria-pressed="false">
+      <span class="mode-card-icon" aria-hidden="true">✨</span>
+      <span class="mode-card-copy"><small>FAMILY &amp; CARTOON UNIVERSE</small><strong>ANIMATION</strong><em>Cartoons · Anime · Kids</em></span>
+      <span class="mode-card-arrow" aria-hidden="true">↗</span>
+    </button>
+  </section>
 </header>
+<div id="modeTransition" class="mode-transition" aria-hidden="true" data-next="cinema">
+  <div class="transition-wash"></div><div class="transition-filmstrip" aria-hidden="true"></div>
+  <div class="transition-center"><span id="transitionSymbol">🎞️</span><strong id="transitionLabel">THE CINEMA COLLECTION</strong><small>CHANGING EXPERIENCE</small></div>
+</div>
 <main class="wrap">
   <div id="seasonalDecor" class="seasonal-decor" hidden aria-hidden="true"><span class="tree tree-one">🎄</span><span class="tree tree-two">🎄</span><span class="tree tree-three">🎄</span><div id="snowLayer"></div></div>
+  <section id="modeIntro" class="mode-intro" aria-live="polite">
+    <div class="mode-intro-copy"><span id="modeEyebrow" class="mode-eyebrow">THE CINEMA COLLECTION</span><h1 id="modeTitle">Movies &amp; Series</h1><p id="modeDescription">A world of stories, unforgettable moments and cinematic adventures.</p></div>
+    <div class="mode-art" aria-hidden="true"><span id="modeDecoA">🎬</span><span id="modeDecoB">🍿</span><span id="modeDecoC">✦</span><i></i></div>
+  </section>
   <p id="announce" class="notice" hidden></p>
   <a id="ad" class="notice ad" target="_blank" rel="noopener noreferrer sponsored" hidden></a>
   <section id="hero" class="hero" hidden>
@@ -111,6 +131,6 @@
   <span data-t="tmdbDisclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
 </footer>
 <script src="config.js?v=8"></script>
-<script type="module" src="js/app.js?v=14"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

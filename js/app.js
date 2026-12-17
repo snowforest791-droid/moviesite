@@ -10,9 +10,11 @@ translate();
 $("langBtn").onclick = switchLang;
 function updateHeading() {
   const headings = { all: t("discover"), movie: t("movies").replace(/^\S+\s/, ""), tv: t("series").replace(/^\S+\s/, ""), list: t("list").replace(/^\S+\s/, ""), later: t("later").replace(/^\S+\s/, "") };
-  $("heading").textContent = headings[view] || t("discover");
+  const title = headings[view] || t("discover");
+  $("heading").textContent = view === "all" ? (experienceMode === "animation" ? (lang === "my" ? "ကာတွန်းနှင့် Animation များ" : "Explore Animation") : title) : title;
 }
 document.addEventListener("languagechange", () => {
+  paintExperienceMode(experienceMode);
   updateHeading();
   if (current) {
     savedButtons();
@@ -33,7 +35,73 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 let movies = [], featured = [], slide = 0, view = "all", catalogPage = 1, current = null, openedFromUrl = false, playerSettings = {}, progressMap = load("mz_progress", {}), activeFrame = null, progressTimer = null, activeMedia = null, activeEpisode = null;
+let experienceMode = load("mz_experience_mode", "cinema");
+if (!["cinema", "animation"].includes(experienceMode)) experienceMode = "cinema";
 const saved = { list: load("mz_list", []), later: load("mz_later", []) };
+
+// TMDB genre IDs and names are both supported so older imported records are classified too.
+function contentModeFor(item) {
+  if (item?.anilistId || String(item?.metaSource || "").toLowerCase() === "anilist") return "animation";
+  if (item?.contentMode === "animation" || item?.contentMode === "cinema") return item.contentMode;
+  const genres = (Array.isArray(item?.genres) ? item.genres : [item?.genres]).filter(Boolean).map((g) => {
+    if (typeof g === "object") return String(g.name || g.id || "").trim().toLowerCase();
+    return String(g).trim().toLowerCase();
+  });
+  const animationGenres = new Set(["animation", "anime", "cartoon", "cartoons", "kids", "children", "childrens", "children's", "16", "10762"]);
+  return genres.some((g) => animationGenres.has(g) || /^(animation|anime|cartoon|kids|children)(\b|\s)/i.test(g)) ? "animation" : "cinema";
+}
+const modeMovies = () => movies.filter((m) => contentModeFor(m) === experienceMode);
+function refreshModeFilters() {
+  const subset = modeMovies();
+  fill($("genre"), [...new Set(subset.flatMap((m) => (m.genres || []).map((g) => typeof g === "object" ? g.name : g)).filter(Boolean))].sort());
+  fill($("year"), [...new Set(subset.map((m) => m.year).filter(Boolean))].sort().reverse());
+}
+function paintExperienceMode(mode) {
+  experienceMode = mode;
+  document.documentElement.dataset.experience = mode;
+  document.body.dataset.experience = mode;
+  $("cinemaModeBtn").classList.toggle("active", mode === "cinema");
+  $("animationModeBtn").classList.toggle("active", mode === "animation");
+  $("cinemaModeBtn").setAttribute("aria-pressed", String(mode === "cinema"));
+  $("animationModeBtn").setAttribute("aria-pressed", String(mode === "animation"));
+  const isAnimation = mode === "animation";
+  $("modeEyebrow").textContent = isAnimation ? (lang === "my" ? "ကာတွန်းနှင့် မိသားစုဖျော်ဖြေရေးကမ္ဘာ" : "FAMILY & CARTOON UNIVERSE") : (lang === "my" ? "ရုပ်ရှင်လောက" : "THE CINEMA COLLECTION");
+  $("modeTitle").textContent = isAnimation ? (lang === "my" ? "Animation ကမ္ဘာ" : "Animation World") : (lang === "my" ? "ရုပ်ရှင်နှင့် ဇာတ်လမ်းတွဲများ" : "Movies & Series");
+  $("modeDescription").textContent = isAnimation
+    ? (lang === "my" ? "ကလေးများအတွက် ကာတွန်း၊ Anime နှင့် Animation ဇာတ်ကားများကို တစ်နေရာတည်းမှာ ကြည့်ရှုလိုက်ပါ" : "Discover cartoons, anime and animated adventures for the whole family.")
+    : (lang === "my" ? "ရင်ခုန်စရာ ရုပ်ရှင်များနှင့် ဇာတ်လမ်းတွဲကောင်းများကို ရုပ်ရှင်ရုံအတွေ့အကြုံနဲ့ ခံစားလိုက်ပါ" : "Enter a cinematic world of unforgettable movies and series.");
+  $("modeDecoA").textContent = isAnimation ? "🪄" : "🎬";
+  $("modeDecoB").textContent = isAnimation ? "☁️" : "🍿";
+  $("modeDecoC").textContent = isAnimation ? "🦋" : "✦";
+  document.querySelector(".brand small").textContent = isAnimation ? "ANIMATION UNIVERSE" : "MOVIES & SERIES";
+  updateHeading();
+}
+async function transitionExperienceMode(nextMode) {
+  if (!["cinema", "animation"].includes(nextMode) || nextMode === experienceMode || document.body.classList.contains("mode-changing")) return;
+  const overlay = $("modeTransition");
+  overlay.dataset.next = nextMode;
+  $("transitionSymbol").textContent = nextMode === "animation" ? "✨" : "🎞️";
+  $("transitionLabel").textContent = nextMode === "animation" ? "ENTERING ANIMATION WORLD" : "ENTERING THE CINEMA";
+  document.body.classList.add("mode-changing");
+  overlay.classList.add("active");
+  await new Promise((resolve) => setTimeout(resolve, 360));
+  paintExperienceMode(nextMode);
+  save("mz_experience_mode", nextMode);
+  view = "all"; catalogPage = 1; slide = 0;
+  $("search").value = ""; $("genre").value = ""; $("year").value = "";
+  [...$("tabs").children].forEach((b) => b.classList.toggle("active", b.dataset.view === "all"));
+  refreshModeFilters();
+  drawAmbientPosters();
+  render();
+  drawContinue();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  await new Promise((resolve) => setTimeout(resolve, 440));
+  overlay.classList.remove("active");
+  document.body.classList.remove("mode-changing");
+}
+paintExperienceMode(experienceMode);
+$("cinemaModeBtn").onclick = () => transitionExperienceMode("cinema");
+$("animationModeBtn").onclick = () => transitionExperienceMode("animation");
 
 const localizedType = (m) => lang === "my" ? (m.type === "tv" ? "ဇာတ်လမ်းတွဲ" : "ရုပ်ရှင်") : typeName(m);
 const catalogCard = (m, onClick) => {
@@ -84,7 +152,7 @@ function drawContinue() {
   const rows = [];
   for (const [key, value] of Object.entries(progressMap)) {
     const m = movies.find(x => String(x.tmdbId) === String(key) || String(x.id) === String(key));
-    if (!m || !value || typeof value !== "object") continue;
+    if (!m || contentModeFor(m) !== experienceMode || !value || typeof value !== "object") continue;
     if (m.type === "tv" && value.show_progress && typeof value.show_progress === "object") {
       const episodes = Object.values(value.show_progress).filter(Boolean).sort((a,b) => (b.last_updated || 0) - (a.last_updated || 0));
       const ep = episodes[0];
@@ -214,11 +282,12 @@ function toast(text) {
 }
 
 function drawHero() {
-  const show = featured.length && view === "all" && !$("search").value.trim();
+  const featuredForMode = featured.filter((m) => contentModeFor(m) === experienceMode);
+  const show = featuredForMode.length && view === "all" && !$("search").value.trim();
   $("hero").hidden = !show;
   if (!show) return;
-  slide = (slide + featured.length) % featured.length;
-  const m = featured[slide];
+  slide = (slide + featuredForMode.length) % featuredForMode.length;
+  const m = featuredForMode[slide];
   const heroTag = $("hero").querySelector(".tag");
   if (heroTag) heroTag.textContent = lang === "my" ? "📌 ပင်ထိုးထားသော ရွေးချယ်မှု" : "📌 PINNED PICKS";
   $("heroImg").hidden = !(m.backdropPath || m.posterPath || m.posterFallbackUrl);
@@ -227,7 +296,7 @@ function drawHero() {
   $("heroMeta").textContent = meta(m);
   $("heroText").textContent = m.overview || "";
   $("heroOpen").onclick = () => open(m);
-  $("pips").replaceChildren(...featured.map((_, i) =>
+  $("pips").replaceChildren(...featuredForMode.map((_, i) =>
     el("button", { className: i === slide ? "active" : "", ariaLabel: `Slide ${i + 1}`, onclick: () => { slide = i; drawHero(); } })));
 }
 
@@ -241,9 +310,9 @@ let ambientPosterSignature = "";
 function drawAmbientPosters() {
   const host = $("ambientPosters");
   if (!host || !movies.length) return;
-  const candidates = movies.filter((m) => m.posterPath || m.posterFallbackUrl);
-  if (!candidates.length) return;
-  const signature = candidates.map((m) => m.id).join("|");
+  const candidates = modeMovies().filter((m) => m.posterPath || m.posterFallbackUrl);
+  if (!candidates.length) { host.replaceChildren(); ambientPosterSignature = experienceMode + ":none"; return; }
+  const signature = experienceMode + ":" + candidates.map((m) => m.id).join("|");
   if (signature === ambientPosterSignature && host.childElementCount) return;
   ambientPosterSignature = signature;
 
@@ -289,6 +358,7 @@ function drawAmbientPosters() {
 function render() {
   const q = $("search").value.trim().toLowerCase();
   const found = movies.filter((m) =>
+    contentModeFor(m) === experienceMode &&
     (view === "all" || (view === "movie" && m.type !== "tv") || (view === "tv" && m.type === "tv") || saved[view]?.includes(m.id)) &&
     m.title.toLowerCase().includes(q) &&
     (!$("genre").value || (m.genres || []).includes($("genre").value)) &&
@@ -354,7 +424,7 @@ function open(m, updateHistory = true) {
   $("dReview").textContent = m.review || "";
   $("dReview").hidden = !m.review;
   renderDetailSources(m);
-  const similar = movies.filter((x) => x.id !== m.id && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
+  const similar = movies.filter((x) => x.id !== m.id && contentModeFor(x) === experienceMode && (x.genres || []).some((g) => (m.genres || []).includes(g))).slice(0, 6);
   $("simHead").hidden = !similar.length;
   $("similar").replaceChildren(...similar.map((x) => catalogCard(x, () => open(x))));
   savedButtons();
@@ -488,8 +558,7 @@ onSnapshot(query(collection(db, "movies"), where("published", "==", true)), (sna
   const starred = movies.filter((m) => m.featured && m.published !== false);
   featured = starred.slice(0, 5);
   drawAmbientPosters();
-  fill($("genre"), [...new Set(movies.flatMap((m) => m.genres || []))].sort());
-  fill($("year"), [...new Set(movies.map((m) => m.year).filter(Boolean))].sort().reverse());
+  refreshModeFilters();
   render();
   drawContinue();
   const target = movies.find((m) => m.id === new URLSearchParams(location.search).get("movie"));
