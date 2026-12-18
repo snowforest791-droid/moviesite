@@ -346,3 +346,17 @@ body[data-experience=cinema] .card img{border-radius:9px;border-color:#b98a4d33}
 @keyframes portal-title{to{transform:scale(1);opacity:1}}@keyframes particle-orbit{to{transform:rotate(360deg)}}
 @media(max-width:700px){.wrap{padding-inline:14px}.top-row{flex-wrap:wrap}.top-row #search{order:3;width:100%}.experience-switcher{gap:8px}.mode-card{min-height:90px;padding:12px 10px;gap:8px;border-radius:16px}.mode-card-icon{font-size:1.5rem}.mode-card-copy small{font-size:.48rem;letter-spacing:.08em}.mode-card-copy strong{font-size:1rem}.mode-card-copy em{font-size:.63rem}.mode-intro{min-height:230px;padding:24px 18px;border-radius:22px}.mode-intro-copy{max-width:70%}.mode-intro h1{font-size:2rem}.mode-intro p{font-size:.78rem;max-width:250px}.mode-art{width:42%;opacity:.94}.pikachu-mascot{transform:scale(.78);width:105px;height:118px}.assassin-silhouette{transform:scale(.78)}.mascot-caption,.cinema-caption{font-size:.48rem;right:8px;bottom:10px}.portal-ring{width:88vw}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters select:last-child{grid-column:span 2}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* User-provided Animation World artwork */
+.mascot-animation{display:none;isolation:isolate;background:#27354d}
+.mascot-animation .animation-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 54%;z-index:-3;filter:saturate(1.08)}
+.mascot-animation .animation-image-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#14243b55 0%,#18243a20 45%,#251b4260 100%),linear-gradient(0deg,#101b32a8,transparent 45%)}
+.mascot-animation .pikachu-art{position:absolute;right:7%;bottom:-8%;width:min(53%,310px);height:112%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 16px 20px #1c173c66);animation:pikachu-bounce 2.2s ease-in-out infinite;transform-origin:50% 90%}
+.mascot-animation .mascot-spark{z-index:2;top:15%;right:36%;color:#fff2a4;text-shadow:0 0 18px #fff}
+.mascot-animation .mascot-cloud{z-index:1;color:#fff9;text-shadow:0 3px 15px #263d6388}
+.mascot-animation .cloud-a{left:8%;top:12%}.mascot-animation .cloud-b{right:38%;bottom:22%}
+.mascot-animation .mascot-caption{z-index:3;right:auto;left:5%;bottom:12%;padding:8px 13px;border:1px solid #ffffff66;border-radius:999px;background:#182c4b77;color:#fff;backdrop-filter:blur(8px);text-shadow:0 2px 8px #18223a}
+@keyframes pikachu-bounce{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1deg)}}
+@media(max-width:700px){.mascot-animation .animation-backdrop{object-position:center center}.mascot-animation .pikachu-art{right:0;width:58%;height:105%;bottom:-4%}.mascot-animation .mascot-caption{left:4%;bottom:9%;font-size:.55rem;padding:6px 9px}.mascot-animation .cloud-b{right:43%}}
+@media(prefers-reduced-motion:reduce){.mascot-animation .pikachu-art{animation:none}}
