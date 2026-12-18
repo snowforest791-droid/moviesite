@@ -79,9 +79,10 @@ function paintExperienceMode(mode) {
   $("modeDescription").textContent = isAnimation
     ? (lang === "my" ? "ကလေးများအတွက် ကာတွန်း၊ Anime နှင့် Animation ဇာတ်ကားများကို တစ်နေရာတည်းမှာ ကြည့်ရှုလိုက်ပါ" : "Discover cartoons, anime and animated adventures for the whole family.")
     : (lang === "my" ? "ရင်ခုန်စရာ ရုပ်ရှင်များနှင့် ဇာတ်လမ်းတွဲကောင်းများကို ရုပ်ရှင်ရုံအတွေ့အကြုံနဲ့ ခံစားလိုက်ပါ" : "Enter a cinematic world of unforgettable movies and series.");
-  $("modeDecoA").textContent = isAnimation ? "🪄" : "🎬";
-  $("modeDecoB").textContent = isAnimation ? "☁️" : "🍿";
-  $("modeDecoC").textContent = isAnimation ? "🦋" : "✦";
+  // Decorative icons are optional; don't let missing artwork nodes stop mode switching.
+  if ($("modeDecoA")) $("modeDecoA").textContent = isAnimation ? "🪄" : "🎬";
+  if ($("modeDecoB")) $("modeDecoB").textContent = isAnimation ? "☁️" : "🍿";
+  if ($("modeDecoC")) $("modeDecoC").textContent = isAnimation ? "🦋" : "✦";
   document.querySelector(".brand small").textContent = isAnimation ? "ANIMATION UNIVERSE" : "MOVIES & SERIES";
   updateHeading();
 }
