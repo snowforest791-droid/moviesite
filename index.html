@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700;800;900&family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>Flickverse</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div id="ambientPosters" class="ambient-posters" aria-hidden="true"></div>
@@ -27,6 +27,7 @@
       <button id="themeBtn" class="theme-switch" type="button" role="switch" aria-checked="false" title="Switch light or dark theme" aria-label="Switch light or dark theme"><span class="theme-switch-thumb"><span class="theme-switch-icon">☾</span></span></button>
       <button id="installBtn" class="icon install-app-btn" type="button" title="Install Flickverse" aria-label="Install Flickverse" hidden>＋ App</button>
       <button id="notifyBtn" class="icon" title="Enable notifications" aria-label="Enable notifications" data-title="notify" data-aria="notify">🔔</button>
+      <button id="christmasOpen" class="christmas-open" type="button" aria-label="Open Merry Christmas animation">🎄 Merry Christmas</button>
       <button id="langBtn" class="language-toggle" type="button" aria-label="Switch to Burmese" title="Switch to Burmese">မြန်မာ</button>
     </div>
   </div>
@@ -54,6 +55,22 @@
   <div class="transition-wash"></div><div class="transition-filmstrip" aria-hidden="true"></div>
   <div class="portal-ring portal-ring-back"></div><div class="portal-ring portal-ring-front"></div><div class="portal-particles">✦　·　✧　·　✦</div><div class="transition-center"><span id="transitionSymbol">🎞️</span><strong id="transitionLabel">THE CINEMA COLLECTION</strong><small>STEP THROUGH THE PORTAL</small></div>
 </div>
+<section id="christmasExperience" class="christmas-experience" aria-hidden="true" hidden>
+  <button id="christmasClose" class="christmas-close" type="button" aria-label="Close Christmas animation">✕</button>
+  <div class="christmas-stars" aria-hidden="true"></div>
+  <div class="christmas-message"><span>✨ A LITTLE CHRISTMAS MAGIC ✨</span><h1>Merry Christmas</h1><p>May your days be merry and bright</p></div>
+  <div class="christmas-stage" aria-label="Animated 3D-style Christmas tree">
+    <div class="christmas-glow"></div><div class="christmas-tree">
+      <i class="tree-layer layer-one"></i><i class="tree-layer layer-two"></i><i class="tree-layer layer-three"></i><i class="tree-layer layer-four"></i>
+      <i class="tree-star">★</i><i class="tree-garland garland-one"></i><i class="tree-garland garland-two"></i><i class="tree-garland garland-three"></i>
+      <i class="tree-bauble bauble-a"></i><i class="tree-bauble bauble-b"></i><i class="tree-bauble bauble-c"></i><i class="tree-bauble bauble-d"></i><i class="tree-bauble bauble-e"></i><i class="tree-bauble bauble-f"></i>
+      <i class="tree-trunk"></i>
+    </div>
+    <div class="christmas-ground"></div>
+  </div>
+  <div class="christmas-code" aria-hidden="true"><span>●</span><span>●</span><span>●</span><code>const magic = "Christmas";<br>tree.glow = true;<br>stars.twinkle();<br>requestAnimationFrame(joy);</code></div>
+  <div class="christmas-snow" aria-hidden="true"></div>
+</section>
 <main class="wrap">
   <div id="seasonalDecor" class="seasonal-decor" hidden aria-hidden="true"><span class="tree tree-one">🎄</span><span class="tree tree-two">🎄</span><span class="tree tree-three">🎄</span><div id="snowLayer"></div></div>
   <section id="modeIntro" class="mode-intro" aria-live="polite">
@@ -156,6 +173,6 @@
   <span data-t="tmdbDisclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
 </footer>
 <script src="config.js?v=8"></script>
-<script type="module" src="js/app.js?v=16"></script>
+<script type="module" src="js/app.js?v=17"></script>
 </body>
 </html>
