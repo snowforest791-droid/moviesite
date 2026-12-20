@@ -776,3 +776,30 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     } catch (error) { console.warn("Offline support could not be enabled:", error); }
   }, { once: true });
 }
+
+
+// Full-screen Merry Christmas experience: temporarily hide the entire catalog.
+const christmasExperience = $("christmasExperience");
+const christmasOpen = $("christmasOpen");
+const christmasClose = $("christmasClose");
+function openChristmasExperience() {
+  if (!christmasExperience) return;
+  christmasExperience.hidden = false;
+  christmasExperience.setAttribute("aria-hidden", "false");
+  document.body.classList.add("christmas-active");
+  document.body.style.overflow = "hidden";
+  christmasClose?.focus();
+}
+function closeChristmasExperience() {
+  if (!christmasExperience) return;
+  christmasExperience.hidden = true;
+  christmasExperience.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("christmas-active");
+  document.body.style.overflow = "";
+  christmasOpen?.focus();
+}
+christmasOpen?.addEventListener("click", openChristmasExperience);
+christmasClose?.addEventListener("click", closeChristmasExperience);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && christmasExperience && !christmasExperience.hidden) closeChristmasExperience();
+});
